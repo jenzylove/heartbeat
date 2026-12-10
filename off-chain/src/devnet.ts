@@ -44,12 +44,27 @@ export type Devnet = {
   network: NetworkInput;
   builder: TxBuilder;
   actor(ada?: number): Promise<Actor>;
+  /** A fresh wallet with no funds, for a recipient. */
+  fresh(): Promise<Actor>;
   confirmed(txHash: string): Promise<UTxO[]>;
   utxosAt(address: string): Promise<UTxO[]>;
   /** Wait until the chain's time passes `time` (ms). */
   until(time: number): Promise<void>;
   tipTime(): Promise<number>;
 };
+
+/** The devnet faucet refuses a top-up while it is busy with another one, so
+ * parallel test files retry with a short, growing pause. */
+async function retry<T>(attempt: () => Promise<T>, tries = 8): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await attempt();
+    } catch (err) {
+      if (i >= tries) throw err;
+      await new Promise((r) => setTimeout(r, 1_000 * i));
+    }
+  }
+}
 
 export async function connectDevnet(indexerUrl: string, adminUrl: string): Promise<Devnet> {
   const provider = new YaciProvider(indexerUrl, adminUrl);
@@ -69,6 +84,8 @@ export async function connectDevnet(indexerUrl: string, adminUrl: string): Promi
     network,
     builder,
     async actor(ada = 10_000) {
+      const topup = (address: string, n: number) =>
+        retry(() => provider.addressTopup(address, String(n)));
       const words = MeshWallet.brew() as string[];
       const wallet = new MeshWallet({
         networkId: 0,
@@ -78,9 +95,16 @@ export async function connectDevnet(indexerUrl: string, adminUrl: string): Promi
       });
       await wallet.init();
       const address = await wallet.getChangeAddress();
-      await provider.addressTopup(address, "10");
-      await provider.addressTopup(address, String(ada));
+      await topup(address, 10);
+      await topup(address, ada);
       await poll(() => provider.fetchAddressUTxOs(address), (u) => u.length >= 2);
+      return { wallet, address, keyHash: deserializeAddress(address).pubKeyHash };
+    },
+    async fresh() {
+      const words = MeshWallet.brew() as string[];
+      const wallet = new MeshWallet({ networkId: 0, fetcher: provider, submitter: provider, key: { type: "mnemonic", words } });
+      await wallet.init();
+      const address = await wallet.getChangeAddress();
       return { wallet, address, keyHash: deserializeAddress(address).pubKeyHash };
     },
     confirmed: (txHash) => poll(() => provider.fetchUTxOs(txHash), (u) => u.length > 0),
