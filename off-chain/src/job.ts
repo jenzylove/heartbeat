@@ -166,6 +166,13 @@ export type RunJob = {
   targetOut: { label: string; index: number } | null;
   /** The validity lower bound, in ms, already on the slot grid. */
   now: number;
+  /** A validity upper bound, for targets that must act before a deadline. */
+  until?: number;
+  /**
+   * Leave the validity part out, when the caller sets one window for several
+   * jobs run in one transaction.
+   */
+  noValidity?: boolean;
   /** The roster UTxO, for jobs in turns mode. */
   roster?: UTxO;
   /** The operator key that signs, for jobs in turns mode inside the grace window. */
@@ -206,7 +213,7 @@ export function runParts(hb: Heartbeat, r: RunJob): RunPlan {
         data: (tx) => runRedeemer(targetOut === null ? null : tx.output(targetOut.label)),
       },
     }),
-    validity({ from: r.now }),
+    r.noValidity ? null : validity({ from: r.now, until: r.until }),
     r.roster ? referenceInput({ utxo: r.roster }) : null,
     r.operatorKey ? guard.pubKey({ keyHash: r.operatorKey }) : null,
   ];
