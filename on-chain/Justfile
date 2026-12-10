@@ -1,5 +1,5 @@
 # On-chain component (Aiken)
-# Part of verdict
+# Part of heartbeat
 
 build:
     @aiken build

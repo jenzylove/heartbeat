@@ -1,9 +1,6 @@
-// Library entry point. Re-exports the framework-agnostic core so the package
-// can be imported from a backend or a frontend:
-//
-//   import { GiftCardContract, getGiftCardValidators } from "verdict-off-chain";
-//
-// Node-only helpers (reading the blueprint from disk, building a wallet from
-// environment variables) live behind the "verdict-off-chain/node"
-// subpath so they never reach a browser bundle.
-export * from "./contract.js";
+// Heartbeat off-chain library. Browser safe: Node-only helpers live in
+// "./node".
+export * from "./blueprint.js";
+export * from "./data.js";
+export * from "./job.js";
+export * from "./scripts.js";

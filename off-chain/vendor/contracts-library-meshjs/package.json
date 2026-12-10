@@ -1,0 +1,90 @@
+{
+  "name": "@contracts-library/meshjs",
+  "version": "0.2.0",
+  "description": "MeshJS off-chain builders for the contracts library",
+  "license": "Apache-2.0",
+  "keywords": [
+    "cardano",
+    "plutus",
+    "aiken",
+    "meshjs",
+    "smart-contracts",
+    "vesting",
+    "dao",
+    "smart-wallet",
+    "cip-113"
+  ],
+  "homepage": "https://github.com/input-output-hk/contracts-library/tree/main/offchain/meshjs/lib#readme",
+  "bugs": {
+    "url": "https://github.com/input-output-hk/contracts-library/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/input-output-hk/contracts-library.git",
+    "directory": "offchain/meshjs/lib"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@meshsdk/core": "^2.0.0",
+    "@meshsdk/core-cst": "^2.0.0"
+  },
+  "blueprint": {
+    "vesting": "22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1",
+    "dao.proposal": "d13fe3f4944377704ff01049049e54ad93c3fb5be813390620b19981",
+    "dao.stake": "439a380d0a91b2ab62cb42e41b69ceed69f25d021d1aa61abb2f2764",
+    "dao.vote": "159c194c38c731f22357da05d3f7ddd1078e80067222340a55789bf1",
+    "settings": "53144f7ba6c636513744648c13e9b737dba21c7b9a1045bbbeb9e12b",
+    "settings_typed": "b3df377092d30f58a764c91a73068dd1b05473daab9449a693a11d0c",
+    "smart_wallet": "7e9de60c16a77d08242052266ce1b71c3a2a6187a2f2841fc6d800d9",
+    "smart_wallet.lovelace_spending_limit": "23cbb15b0da585d5b1f271a5da94c9e84c361d7dc04ad28df8d3aea8",
+    "smart_wallet.spending_window": "9d674b9982439c6c8788354f6ecce956d230bf3119cbba171f59c007",
+    "smart_wallet.lovelace_spending_period_limit": "627e07445b979559448494e76a10415094290583713aabc3ff7ae436",
+    "smart_wallet.full_recipient_allow_list": "9bc806b8965ed578ca981e4f457a39427f6cbe2e0c5516ea406c4a5d",
+    "smart_wallet.full_recipient_deny_list": "5ca18cf6d2c6cbee42439832a06e7aa9fef04c5ebebad6ad9894f9a5",
+    "smart_wallet.payment_staking_allow_list": "9c070cbf3be924ec851ded91d6ac1133a2801e5cee6ad822cf48fd27",
+    "smart_wallet.payment_staking_deny_list": "29ac6516b1b49d493cb8d05a3e6a25563bd67a40b63ddf5966a46894",
+    "smart_wallet.asset_allow_list": "44a58be7557422c9b60f8c44b70c1b77f872bbe5edaaa54b2207ac50",
+    "smart_wallet.asset_deny_list": "6b6fda5ba68c756768e684054a3cea5ca54c5d698d4a8d01ed2e3372",
+    "smart_wallet.asset_deposit_allow_list": "563d69220dc804b7fed20340963fcd352711836cbb1d0436c683f7ca",
+    "smart_wallet.asset_deposit_deny_list": "16e83b771f21b4a3d49ebb4a97b27bb56f825ea9b2ac6289030d7c72",
+    "event_triggered.issuance": "e6219b586289679409833d1e0fa3e790faecbc1c1586060f9264e9cc",
+    "event_triggered.transfer": "03bbe9f443c04062f145bdfc32f40ee9329e33dd2b56fc212472ec42",
+    "event_triggered.third_party": "43b0bcf95e3c8170b2d60350e3f2978b9aed51485531238250f34145",
+    "event_triggered.vault": "9bc40f92fa084f4859bfe16f7658e985556bbcf3c5cbcb4a1b56ecde",
+    "event_triggered.coupon_policy": "18704760d5ebe7b58aeac2934cde6267bb05df325d70727e2f345498",
+    "event_triggered.vault_nft_policy": "601198710ff29674e394a0953a0c9a7f6905623d2fefcdba9aab7b5f",
+    "compiler": "aiken-v1.1.24+bacbeb3",
+    "upgradeability.counter_forwarder": "6dd87eedd60371f4aa531e232ae0b6bcbee90f6b6a2b7a569c1dd1da",
+    "upgradeability.counter_logic": "467094733d54eb6f160dab38581cb57bba2eeaf72d0eb43992978429",
+    "upgradeability.counter_logic_stepped": "559c0cca052d0b629e344ad2a1e93dc718aac2c0b2618bf100cc5c30",
+    "upgradeability.counter_migration": "b7ce0f3f018c8a3dbb951612070cff544e1f0d5a55dc6fc47ca8d792",
+    "upgradeability.counter_v1": "c1de05978e7aeefb9260d07e722e8fb3483c3364e1c84e1d60a3f397",
+    "upgradeability.counter_v2": "fcd74c5dc5c510b1f93c46a53675e1d4e03cd7b0b8eb72c607130190",
+    "smart_wallet.fee_cap": "6bc299405ba8c707e4147f655efb89e393c36f5f32a38f4c8b966456",
+    "smart_wallet.recipient_datum_check": "d56223dd6aaa52f3a1d121022144455ca805035310b3e1bdfd51727d"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./examples/upgradeability": {
+      "types": "./dist/examples/upgradeability/index.d.ts",
+      "import": "./dist/examples/upgradeability/index.js"
+    },
+    "./package.json": "./package.json"
+  }
+}
