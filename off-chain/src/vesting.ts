@@ -22,6 +22,7 @@ import {
   type VestingDatum,
 } from "@contracts-library/meshjs";
 
+import type { Turns } from "./data.js";
 import { createJobParts } from "./job.js";
 import type { Heartbeat } from "./scripts.js";
 import { scriptHash } from "./scripts.js";
@@ -185,6 +186,8 @@ export type VestingJob = {
   register: boolean;
   /** blake2b-256 of the vesting Tx3 template. */
   template: string;
+  /** Turns mode: bonded roster operators take turns, see bond.ts. */
+  turns?: Turns | null;
 };
 
 /**
@@ -218,7 +221,7 @@ export function createVestingJobParts(hb: Heartbeat, p: VestingJob) {
         interval: BigInt(p.interval),
       },
       fee: p.fee,
-      turns: null,
+      turns: p.turns ?? null,
       owed: 0n,
     },
   });

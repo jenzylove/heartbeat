@@ -1,0 +1,15 @@
+[protocol]
+name = "heartbeat"
+scope = ""
+version = "0.1.0"
+description = "Heartbeat job runs: one library step and the job's paid Run in one transaction."
+main = "main.tx3"
+
+[ledger]
+family = "cardano"
+
+# The generated client is committed under off-chain/src, so the bot needs
+# only npm at runtime. Regenerate with `trix codegen` from this directory.
+[[codegen]]
+plugin = "ts-client"
+output_dir = "../../src/tx3/client"

@@ -1,0 +1,1649 @@
+// Heartbeat job runs (Tx3).
+//
+// Each transaction here is one job run: the library step a job pays for (a
+// settings Apply, a DAO stage change, a vesting claim) and the job's own
+// `Run`, in one transaction. The job validator pays the operator only when the
+// target is spent with an allowed action in the same transaction
+// (on-chain/lib/heartbeat/job_rules.ak, spec/heartbeat.md section 4.3).
+//
+// Fee accounting follows job_rules.ak:
+//
+//   cut    = fee * cut_bps / 10000
+//   earned = fee - cut          (the operator takes it as change)
+//   owed'  = owed + cut         (stays in the job until it is swept)
+//   left   = job lovelace - earned
+//
+// A run either continues the job (the NFT goes back to the job address with
+// at least `left` lovelace and the same datum, except a new anchor, the next
+// due time and `owed'`) or closes it (the NFT is burned, `owed'` goes to the
+// treasury when it reaches `treasury_min`, the rest goes to `refund`). Refund
+// and treasury outputs carry the job name as inline datum.
+//
+// Tx3 has no conditionals and an optional output cannot carry a datum, so
+// whether a run closes the job, and whether the treasury is paid, is chosen
+// by the caller: every closing transaction comes in two forms, the plain one
+// and one ending in `_treasury` that also pays `owed'` to the treasury. The
+// bot (src/tx3.ts) picks the form with the same rules as `runParts` in
+// src/job.ts. Values Tx3 cannot work out (the next due time, the vesting
+// remainder, the recipient's share) are parameters the bot computes.
+//
+// Datum / redeemer layouts (must match on-chain/lib/heartbeat/types.ak and
+// the library validators):
+//   JobDatum      = Constr 0 [owner, refund, target_script, anchor, actions,
+//                             template, schedule, fee, turns, owed]
+//   Run           = Constr 0 [target_out: Option<Int>]
+//   Burn (mint)   = Constr 1 []
+//   Anchor        = ByToken 0 [policy, name] | ByRef 1 [ref] | Follow 2 [out]
+//   Schedule      = Recurring 0 [next_due, interval] | Once 1 [due]
+//
+// Tx3 0.25 has no way to import types or parties from another .tx3 file
+// (`trix use` pulls only protocols published to the Tx3 registry), so the
+// library types used here are declared again, with the library's names and
+// layouts (offchain/tx3/{settings,dao,vesting}/main.tx3 in the contracts
+// library).
+//
+// Withdrawal scripts (auto_apply, a vesting job's forwarder) are read from
+// reference inputs, not attached as witnesses, like the library's own
+// settings.tx3. Two reasons: the operator pays for the script bytes once,
+// when it publishes its own reference copy (`publish_script`, which it can
+// spend back later), not on every run; and Dolos, which serves TRP, checks
+// needed scripts from inputs and mints only (pallas-validate, conway.rs
+// `check_needed_scripts`), so it refuses a withdraw-0 witness the node
+// accepts. Spend and mint witnesses (job, vesting, settings, proposal) stay
+// inline.
+//
+// Scope:
+//   - Jobs in turns mode, run inside the grace window, need the roster as a
+//     reference input; these templates do not carry it, so such runs stay
+//     with the MeshJS builders.
+//   - Vesting runs move ada only (like the library's vesting.tx3).
+//   - Settings runs apply a Heartbeat roster (`current` is a `Roster`).
+//   - DAO end_proposal ends polls with no executable winner.
+
+env {
+    /// Hash of the parameterised job script (= the job NFT policy).
+    job_hash: Bytes,
+    /// The job script, single CBOR (spend and mint witness).
+    job_script: Bytes,
+    /// Protocol cut in basis points, a job script parameter.
+    cut_bps: Int,
+    /// The library linear vesting script, single CBOR.
+    vesting_script: Bytes,
+    /// A UTxO carrying the auto_apply script as a reference script. The
+    /// withdraw-0 runs it from there (see "Withdrawal scripts" above).
+    auto_apply_ref: UtxoRef,
+    /// Reward address bytes of auto_apply (header 0xf0 or 0xf1 + hash).
+    auto_apply_reward: Bytes,
+}
+
+/// Runs the job, pays the network fee and keeps the fee as change.
+party Operator;
+
+/// The job script address.
+party Job;
+
+/// Gets the protocol cut (a job script parameter).
+party Treasury;
+
+/// The job's `refund` address, from its datum.
+party Refund;
+
+/// The settings instance's script address.
+party Settings;
+
+/// The DAO proposal script address.
+party Proposal;
+
+/// The library vesting script address.
+party Vesting;
+
+/// The recipient a vesting forwarder pays.
+party Recipient;
+
+// ------------------------------------------------------------ plutus types
+
+type OptionalInt {
+    Some {
+        value: Int,
+    },
+    None,
+}
+
+type OptionalBytes {
+    Some {
+        value: Bytes,
+    },
+    None,
+}
+
+// `Credential` in the Aiken sense: 0 is a key, 1 a script.
+type Credential {
+    VerificationKey {
+        hash: Bytes,
+    },
+    Script {
+        hash: Bytes,
+    },
+}
+
+type StakeCredential {
+    Inline {
+        credential: Credential,
+    },
+    Pointer {
+        slot_number: Int,
+        transaction_index: Int,
+        certificate_index: Int,
+    },
+}
+
+type OptionalStakeCredential {
+    Some {
+        value: StakeCredential,
+    },
+    None,
+}
+
+// A Plutus `Address` as data (Tx3's own `Address` is the ledger form).
+type PlutusAddress {
+    payment_credential: Credential,
+    stake_credential: OptionalStakeCredential,
+}
+
+type OutputReference {
+    transaction_id: Bytes,
+    output_index: Int,
+}
+
+// --------------------------------------------------------------- job types
+
+type Anchor {
+    ByToken {
+        policy: Bytes,
+        name: Bytes,
+    },
+    ByRef {
+        ref: OutputReference,
+    },
+    Follow {
+        out: Int,
+    },
+}
+
+type Schedule {
+    Recurring {
+        next_due: Int,
+        interval: Int,
+    },
+    Once {
+        due: Int,
+    },
+}
+
+type Turns {
+    roster_policy: Bytes,
+    roster_name: Bytes,
+    grace: Int,
+}
+
+type OptionalTurns {
+    Some {
+        value: Turns,
+    },
+    None,
+}
+
+type JobDatum {
+    owner: Credential,
+    refund: PlutusAddress,
+    target_script: Bytes,
+    anchor: Anchor,
+    actions: List<Int>,
+    template: Bytes,
+    schedule: Schedule,
+    fee: Int,
+    turns: OptionalTurns,
+    owed: Int,
+}
+
+type JobRedeemer {
+    Run {
+        target_out: OptionalInt,
+    },
+    TopUp,
+    Sweep,
+    Cancel,
+}
+
+type JobMintRedeemer {
+    Create {
+        seed: OutputReference,
+    },
+    Burn,
+}
+
+// ---------------------------------------------------------- settings types
+
+// The value a Heartbeat roster instance holds.
+type Roster {
+    operators: List<Bytes>,
+    turn_length: Int,
+    penalty: Int,
+    owner_share: Int,
+}
+
+type OptionalRoster {
+    Some {
+        value: Roster,
+    },
+    None,
+}
+
+// The library settings datum with a typed `current`, as dao.tx3 types it for
+// `DaoSettings`.
+type RosterSettingsDatum {
+    current: Roster,
+    next: OptionalRoster,
+    next_apply: OptionalInt,
+}
+
+type SettingsSpendRedeemer {
+    Propose {
+        out_ix: Int,
+    },
+    Apply {
+        out_ix: Int,
+    },
+    Close,
+}
+
+// --------------------------------------------------------------- DAO types
+
+type ProposalThresholds {
+    create: Int,
+    cosign: Int,
+    accept: Int,
+    vote: Int,
+    execute: Int,
+}
+
+type ProposalTimingConfig {
+    draft_length: Int,
+    voting_length: Int,
+    tally_length: Int,
+}
+
+type ProposalStatus {
+    Draft {
+        cosigning_stake: Int,
+    },
+    Voting,
+    Tally {
+        votes: List<Int>,
+    },
+}
+
+type ProposalDatum {
+    thresholds: ProposalThresholds,
+    timing_config: ProposalTimingConfig,
+    start_time: Int,
+    status: ProposalStatus,
+    results: List<Bytes>,
+}
+
+type ProposalTokenRedeemer {
+    MintProposal {
+        results: List<Bytes>,
+        out_idx: Int,
+    },
+    BurnProposal,
+}
+
+type ProposalRedeemer {
+    Cosign,
+    AcceptDraft,
+    RejectDraft,
+    EndVotingStage,
+    TallyVotes,
+    EndProposal {
+        winner: OptionalBytes,
+    },
+}
+
+// ----------------------------------------------------------- vesting types
+
+type VestedAsset {
+    policy: Bytes,
+    name: Bytes,
+    total: Int,
+}
+
+type VestingDatum {
+    beneficiary: Credential,
+    locker: Credential,
+    vesting: List<VestedAsset>,
+    start_time: Int,
+    end_time: Int,
+    recovery_time: Int,
+}
+
+type VestingRedeemer {
+    Claim,
+    Cancel,
+}
+
+// ============================================================ settings apply
+
+/// Apply a roster settings instance's pending value, authorized by the
+/// auto_apply withdraw-0, and close the `Once` job that pays for it.
+tx run_settings_apply(
+    /// The job UTxO.
+    job_ref: UtxoRef,
+    /// The job NFT name.
+    job_name: Bytes,
+    /// The settings UTxO (holds the settings NFT the job is anchored to).
+    settings_ref: UtxoRef,
+    /// The settings script, single CBOR.
+    settings_script: Bytes,
+    /// The pending `next` value, which becomes `current`.
+    new_current: Roster,
+    /// Slot of the validity lower bound: the on-chain now. At or after the
+    /// job's due time and the settings `next_apply`.
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input settings_in {
+        from: Settings,
+        ref: settings_ref,
+        redeemer: SettingsSpendRedeemer::Apply {
+            out_ix: 0,
+        },
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output settings_out {
+        to: Settings,
+        amount: settings_in,
+        datum: RosterSettingsDatum {
+            current: new_current,
+            next: OptionalRoster::None {},
+            next_apply: OptionalInt::None {},
+        },
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::withdrawal {
+        from: auto_apply_reward,
+        amount: 0,
+        redeemer: (),
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: settings_script,
+    }
+
+    reference auto_apply_script {
+        ref: auto_apply_ref,
+    }
+}
+
+/// `run_settings_apply` that also pays the owed cut to the treasury.
+tx run_settings_apply_treasury(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    settings_ref: UtxoRef,
+    settings_script: Bytes,
+    new_current: Roster,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input settings_in {
+        from: Settings,
+        ref: settings_ref,
+        redeemer: SettingsSpendRedeemer::Apply {
+            out_ix: 0,
+        },
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output settings_out {
+        to: Settings,
+        amount: settings_in,
+        datum: RosterSettingsDatum {
+            current: new_current,
+            next: OptionalRoster::None {},
+            next_apply: OptionalInt::None {},
+        },
+    }
+
+    output treasury_out {
+        to: Treasury,
+        amount: Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut) - Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::withdrawal {
+        from: auto_apply_reward,
+        amount: 0,
+        redeemer: (),
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: settings_script,
+    }
+
+    reference auto_apply_script {
+        ref: auto_apply_ref,
+    }
+}
+
+// ==================================================================== DAO
+
+/// Move a proposal from Draft to Voting and close the job that pays for it.
+/// Valid until the draft ends.
+tx run_dao_accept_draft(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    /// The proposal UTxO (holds the proposal NFT the job is anchored to).
+    proposal_ref: UtxoRef,
+    /// The proposal script, single CBOR.
+    proposal_script: Bytes,
+    /// Slot of the validity lower bound: the on-chain now.
+    since_slot: Int,
+    /// Slot of the validity upper bound, at or before the draft end.
+    until_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input proposal_in {
+        from: Proposal,
+        ref: proposal_ref,
+        datum_is: ProposalDatum,
+        redeemer: ProposalRedeemer::AcceptDraft {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output proposal_out {
+        to: Proposal,
+        amount: proposal_in,
+        datum: ProposalDatum {
+            status: ProposalStatus::Voting {},
+            ...proposal_in
+        },
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+        until_slot: until_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: proposal_script,
+    }
+}
+
+/// `run_dao_accept_draft` that also pays the owed cut to the treasury.
+tx run_dao_accept_draft_treasury(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    proposal_ref: UtxoRef,
+    proposal_script: Bytes,
+    since_slot: Int,
+    until_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input proposal_in {
+        from: Proposal,
+        ref: proposal_ref,
+        datum_is: ProposalDatum,
+        redeemer: ProposalRedeemer::AcceptDraft {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output proposal_out {
+        to: Proposal,
+        amount: proposal_in,
+        datum: ProposalDatum {
+            status: ProposalStatus::Voting {},
+            ...proposal_in
+        },
+    }
+
+    output treasury_out {
+        to: Treasury,
+        amount: Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut) - Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+        until_slot: until_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: proposal_script,
+    }
+}
+
+/// Move a proposal from Voting to Tally (votes start at zero) and close the
+/// job that pays for it.
+tx run_dao_end_voting_stage(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    proposal_ref: UtxoRef,
+    proposal_script: Bytes,
+    /// One zero per result: the empty tally.
+    votes: List<Int>,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input proposal_in {
+        from: Proposal,
+        ref: proposal_ref,
+        datum_is: ProposalDatum,
+        redeemer: ProposalRedeemer::EndVotingStage {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output proposal_out {
+        to: Proposal,
+        amount: proposal_in,
+        datum: ProposalDatum {
+            status: ProposalStatus::Tally {
+                votes: votes,
+            },
+            ...proposal_in
+        },
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: proposal_script,
+    }
+}
+
+/// `run_dao_end_voting_stage` that also pays the owed cut to the treasury.
+tx run_dao_end_voting_stage_treasury(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    proposal_ref: UtxoRef,
+    proposal_script: Bytes,
+    votes: List<Int>,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input proposal_in {
+        from: Proposal,
+        ref: proposal_ref,
+        datum_is: ProposalDatum,
+        redeemer: ProposalRedeemer::EndVotingStage {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output proposal_out {
+        to: Proposal,
+        amount: proposal_in,
+        datum: ProposalDatum {
+            status: ProposalStatus::Tally {
+                votes: votes,
+            },
+            ...proposal_in
+        },
+    }
+
+    output treasury_out {
+        to: Treasury,
+        amount: Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut) - Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: proposal_script,
+    }
+}
+
+/// End a tallied proposal with no executable winner (`EndProposal { winner:
+/// None }`, the library's `end_proposal_failed`): burn its NFT, and close the
+/// job that pays for it. The proposal's ada goes to the operator with the fee.
+tx run_dao_end_proposal(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    proposal_ref: UtxoRef,
+    proposal_script: Bytes,
+    /// Policy of the proposal NFT (the proposal script hash).
+    proposal_hash: Bytes,
+    /// The proposal NFT name.
+    proposal_name: Bytes,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input proposal_in {
+        from: Proposal,
+        ref: proposal_ref,
+        redeemer: ProposalRedeemer::EndProposal {
+            winner: OptionalBytes::None {},
+        },
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + proposal_in - AnyAsset(proposal_hash, proposal_name, 1) + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    burn {
+        amount: AnyAsset(proposal_hash, proposal_name, 1),
+        redeemer: ProposalTokenRedeemer::BurnProposal {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: proposal_script,
+    }
+}
+
+/// `run_dao_end_proposal` that also pays the owed cut to the treasury.
+tx run_dao_end_proposal_treasury(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    proposal_ref: UtxoRef,
+    proposal_script: Bytes,
+    proposal_hash: Bytes,
+    proposal_name: Bytes,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input proposal_in {
+        from: Proposal,
+        ref: proposal_ref,
+        redeemer: ProposalRedeemer::EndProposal {
+            winner: OptionalBytes::None {},
+        },
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output treasury_out {
+        to: Treasury,
+        amount: Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut) - Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + proposal_in - AnyAsset(proposal_hash, proposal_name, 1) + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    burn {
+        amount: AnyAsset(proposal_hash, proposal_name, 1),
+        redeemer: ProposalTokenRedeemer::BurnProposal {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: proposal_script,
+    }
+}
+
+// ================================================================ vesting
+
+/// Claim all that has vested for the recipient, through the position's
+/// forwarder (withdraw-0), and continue the job: it follows the vesting
+/// continuation (output 0) and its next due time moves past now.
+tx run_vesting_claim(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    /// The vesting UTxO the job follows.
+    vesting_ref: UtxoRef,
+    /// Lovelace the vesting continuation keeps: `total - vested(now)`,
+    /// floored at the ledger minimum (as `remainderValue` in vesting.ts).
+    required_ada: Int,
+    /// Lovelace paid to the recipient: what is released, or the ledger
+    /// minimum when less is released (the operator tops it up).
+    to_recipient: Int,
+    /// A UTxO carrying the forwarder as a reference script.
+    forwarder_ref: UtxoRef,
+    /// Reward address bytes of the forwarder (header 0xf0 or 0xf1 + hash).
+    forwarder_reward: Bytes,
+    /// The forwarder hash, the tag on the recipient's output.
+    forwarder_hash: Bytes,
+    /// The job's next due time: the first `next_due + k * interval` after now.
+    next_due: Int,
+    /// The job's interval, unchanged.
+    interval: Int,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::Some {
+                value: 0,
+            },
+        },
+    }
+
+    input vesting_in {
+        from: Vesting,
+        ref: vesting_ref,
+        datum_is: VestingDatum,
+        redeemer: VestingRedeemer::Claim {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output vesting_out {
+        to: Vesting,
+        amount: Ada(required_ada),
+        datum: vesting_in,
+    }
+
+    output recipient_out {
+        to: Recipient,
+        amount: Ada(to_recipient),
+        datum: forwarder_hash,
+    }
+
+    output job_out {
+        to: Job,
+        amount: job_in - Ada(job_in.fee - cut),
+        datum: JobDatum {
+            anchor: Anchor::Follow {
+                out: 0,
+            },
+            schedule: Schedule::Recurring {
+                next_due: next_due,
+                interval: interval,
+            },
+            owed: job_in.owed + cut,
+            ...job_in
+        },
+    }
+
+    output {
+        to: Operator,
+        amount: gas + vesting_in - Ada(required_ada) - Ada(to_recipient) + Ada(job_in.fee - cut) - fees,
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::withdrawal {
+        from: forwarder_reward,
+        amount: 0,
+        redeemer: (),
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: vesting_script,
+    }
+
+    reference forwarder_script {
+        ref: forwarder_ref,
+    }
+}
+
+/// A partial claim that closes the job, because what would stay in it after
+/// this run is under one more fee plus the reserve.
+tx run_vesting_claim_close(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    vesting_ref: UtxoRef,
+    required_ada: Int,
+    to_recipient: Int,
+    /// A UTxO carrying the forwarder as a reference script.
+    forwarder_ref: UtxoRef,
+    forwarder_reward: Bytes,
+    forwarder_hash: Bytes,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::Some {
+                value: 0,
+            },
+        },
+    }
+
+    input vesting_in {
+        from: Vesting,
+        ref: vesting_ref,
+        datum_is: VestingDatum,
+        redeemer: VestingRedeemer::Claim {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output vesting_out {
+        to: Vesting,
+        amount: Ada(required_ada),
+        datum: vesting_in,
+    }
+
+    output recipient_out {
+        to: Recipient,
+        amount: Ada(to_recipient),
+        datum: forwarder_hash,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + vesting_in - Ada(required_ada) - Ada(to_recipient) + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::withdrawal {
+        from: forwarder_reward,
+        amount: 0,
+        redeemer: (),
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: vesting_script,
+    }
+
+    reference forwarder_script {
+        ref: forwarder_ref,
+    }
+}
+
+/// `run_vesting_claim_close` that also pays the owed cut to the treasury.
+tx run_vesting_claim_close_treasury(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    vesting_ref: UtxoRef,
+    required_ada: Int,
+    to_recipient: Int,
+    /// A UTxO carrying the forwarder as a reference script.
+    forwarder_ref: UtxoRef,
+    forwarder_reward: Bytes,
+    forwarder_hash: Bytes,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::Some {
+                value: 0,
+            },
+        },
+    }
+
+    input vesting_in {
+        from: Vesting,
+        ref: vesting_ref,
+        datum_is: VestingDatum,
+        redeemer: VestingRedeemer::Claim {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output vesting_out {
+        to: Vesting,
+        amount: Ada(required_ada),
+        datum: vesting_in,
+    }
+
+    output recipient_out {
+        to: Recipient,
+        amount: Ada(to_recipient),
+        datum: forwarder_hash,
+    }
+
+    output treasury_out {
+        to: Treasury,
+        amount: Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut) - Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + vesting_in - Ada(required_ada) - Ada(to_recipient) + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::withdrawal {
+        from: forwarder_reward,
+        amount: 0,
+        redeemer: (),
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: vesting_script,
+    }
+
+    reference forwarder_script {
+        ref: forwarder_ref,
+    }
+}
+
+/// The final claim: everything has vested, the position ends (no
+/// continuation, `target_out = None`) and so does the job.
+tx run_vesting_claim_final(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    vesting_ref: UtxoRef,
+    to_recipient: Int,
+    /// A UTxO carrying the forwarder as a reference script.
+    forwarder_ref: UtxoRef,
+    forwarder_reward: Bytes,
+    forwarder_hash: Bytes,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input vesting_in {
+        from: Vesting,
+        ref: vesting_ref,
+        redeemer: VestingRedeemer::Claim {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output recipient_out {
+        to: Recipient,
+        amount: Ada(to_recipient),
+        datum: forwarder_hash,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + vesting_in - Ada(to_recipient) + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::withdrawal {
+        from: forwarder_reward,
+        amount: 0,
+        redeemer: (),
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: vesting_script,
+    }
+
+    reference forwarder_script {
+        ref: forwarder_ref,
+    }
+}
+
+/// `run_vesting_claim_final` that also pays the owed cut to the treasury.
+tx run_vesting_claim_final_treasury(
+    job_ref: UtxoRef,
+    job_name: Bytes,
+    vesting_ref: UtxoRef,
+    to_recipient: Int,
+    /// A UTxO carrying the forwarder as a reference script.
+    forwarder_ref: UtxoRef,
+    forwarder_reward: Bytes,
+    forwarder_hash: Bytes,
+    since_slot: Int,
+) {
+    locals {
+        cut: job_in.fee * cut_bps / 10000,
+    }
+
+    input job_in {
+        from: Job,
+        ref: job_ref,
+        datum_is: JobDatum,
+        redeemer: JobRedeemer::Run {
+            target_out: OptionalInt::None {},
+        },
+    }
+
+    input vesting_in {
+        from: Vesting,
+        ref: vesting_ref,
+        redeemer: VestingRedeemer::Claim {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    output recipient_out {
+        to: Recipient,
+        amount: Ada(to_recipient),
+        datum: forwarder_hash,
+    }
+
+    output treasury_out {
+        to: Treasury,
+        amount: Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output refund_out {
+        to: Refund,
+        amount: job_in - AnyAsset(job_hash, job_name, 1) - Ada(job_in.fee - cut) - Ada(job_in.owed + cut),
+        datum: job_name,
+    }
+
+    output {
+        to: Operator,
+        amount: gas + vesting_in - Ada(to_recipient) + Ada(job_in.fee - cut) - fees,
+    }
+
+    burn {
+        amount: AnyAsset(job_hash, job_name, 1),
+        redeemer: JobMintRedeemer::Burn {},
+    }
+
+    validity {
+        since_slot: since_slot,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: fees,
+    }
+
+    signers {
+        Operator,
+    }
+
+    cardano::withdrawal {
+        from: forwarder_reward,
+        amount: 0,
+        redeemer: (),
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: job_script,
+    }
+
+    cardano::plutus_witness {
+        version: 3,
+        script: vesting_script,
+    }
+
+    reference forwarder_script {
+        ref: forwarder_ref,
+    }
+}
+
+// ============================================================
+// TEST KIT: devnet only.
+//
+// Used by src/tx3.devnet.test.ts to fund wallets on a fresh trix devnet.
+// The bot never calls it.
+// ============================================================
+
+/// Holds the devnet's genesis funds (TEST ONLY key, see devnet.toml).
+/// Where an operator keeps its reference copies: an address of its own that
+/// is not the Operator address (the operator's key without a stake part, in
+/// the bot), so the runs' coin selection never spends a copy it reads.
+party Store;
+
+/// Publish a script as a reference script on a UTxO the operator owns, at its
+/// Store address. The operator keeps the lovelace; spending the UTxO back is an
+/// ordinary payment.
+tx publish_script(script: Bytes, lovelace: Int) {
+    input gas {
+        from: Operator,
+        min_amount: Ada(lovelace) + fees,
+    }
+
+    cardano::publish {
+        to: Store,
+        amount: Ada(lovelace),
+        version: 3,
+        script: script,
+    }
+
+    output {
+        to: Operator,
+        amount: gas - Ada(lovelace) - fees,
+    }
+}
+
+party Faucet;
+
+/// Pay `quantity` lovelace from the faucet to `destination`.
+tx devnet_pay(destination: Address, quantity: Int) {
+    input source {
+        from: Faucet,
+        min_amount: Ada(quantity) + fees,
+    }
+
+    output {
+        to: destination,
+        amount: Ada(quantity),
+    }
+
+    output {
+        to: Faucet,
+        amount: source - Ada(quantity) - fees,
+    }
+}

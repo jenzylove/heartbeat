@@ -35,7 +35,8 @@
     "@contracts-library/meshjs": "file:./vendor/contracts-library-meshjs",
     "@meshsdk/core": "2.0.1",
     "@meshsdk/core-cst": "2.0.1",
-    "dotenv": "^16.4.0"
+    "dotenv": "^16.4.0",
+    "tx3-sdk": "0.15.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

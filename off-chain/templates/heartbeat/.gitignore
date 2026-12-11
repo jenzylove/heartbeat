@@ -1,0 +1,4 @@
+# trix runtime state (devnet node, compiled interface).
+.tx3/
+# Dolos data of the test devnet.
+dolos-devnet/data/

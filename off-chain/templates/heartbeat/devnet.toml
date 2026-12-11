@@ -1,0 +1,6 @@
+# Genesis funding for the throwaway devnet that src/tx3.devnet.test.ts boots
+# with `trix devnet`. The address belongs to the TEST ONLY faucet key in
+# that test file; trix sees only the address.
+[[utxos]]
+address = "addr_test1vpcvgud0ak9ypkl2w6r8kxln6n4hk475zfvkvz90erp4jhgzt2jtr"
+value = 1000000000000

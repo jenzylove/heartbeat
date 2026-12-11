@@ -40,7 +40,7 @@ export type Actor = {
 };
 
 export type Devnet = {
-  provider: YaciProvider;
+  provider: Pick<YaciProvider, "fetchUTxOs" | "fetchAddressUTxOs" | "get">;
   network: NetworkInput;
   builder: TxBuilder;
   actor(ada?: number): Promise<Actor>;
