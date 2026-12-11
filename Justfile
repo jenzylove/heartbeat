@@ -34,24 +34,40 @@ test-off-chain:
 bot *args:
     @just -f off-chain/Justfile bot {{args}}
 
+# --- Frontend (Vite + React) ---
+# Starts the app on http://localhost:5173: preprod with the keys in
+# frontend/.env.local, or the local devnet when INDEXER_URL is set in .env.
+frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · http://localhost:5173{{NORMAL}}'
+    @just -f frontend/Justfile dev
+
+build-frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · building · Vite{{NORMAL}}'
+    @just -f frontend/Justfile build
+
+test-frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · typecheck{{NORMAL}}'
+    @just -f frontend/Justfile test
+
 # --- Devnet (Yaci DevKit) ---
 test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
 # --- Aggregate tasks ---
-build: build-on-chain build-off-chain
+build: build-on-chain build-off-chain build-frontend
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'
 
 # Build the blueprint first (consumers read ../blueprint/plutus.json), then run
 # each component's tests in role order. A fullstack `protocol` component is the
 # blueprint producer, so it builds and tests first.
-test: build-on-chain test-on-chain test-off-chain test-integration
+test: build-on-chain test-on-chain test-off-chain test-frontend test-integration
     @echo '{{BOLD + BLACK + BG_GREEN}}  ✓  All tests passed  {{NORMAL}}'
 
 clean:
     just -f on-chain/Justfile clean
     just -f off-chain/Justfile clean
+    just -f frontend/Justfile clean
     just -f devnet/Justfile clean
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'

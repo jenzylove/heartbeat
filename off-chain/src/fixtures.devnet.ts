@@ -4,7 +4,8 @@
 // on Yaci) and the Tx3 tests (tx3.devnet.test.ts, on Dolos) both use them, so
 // both run the same jobs against the same targets.
 
-import { expect } from "vitest";
+import { deepStrictEqual, strictEqual } from "node:assert";
+
 import {
   applyCborEncoding,
   deserializeDatum,
@@ -310,6 +311,10 @@ export function expectApplied(plutusData: string, operators: string[]) {
   const d = deserializeDatum(plutusData) as {
     fields: [{ fields: [{ list: { bytes: string }[] }] }, { constructor: number | bigint }];
   };
-  expect(d.fields[0].fields[0].list.map((b) => b.bytes)).toEqual(operators);
-  expect(Number(d.fields[1].constructor)).toBe(1);
+  // node:assert, so scripts outside Vitest (frontend/scripts) can use the fixtures.
+  deepStrictEqual(
+    d.fields[0].fields[0].list.map((b) => b.bytes),
+    operators,
+  );
+  strictEqual(Number(d.fields[1].constructor), 1);
 }

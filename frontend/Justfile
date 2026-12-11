@@ -1,0 +1,33 @@
+# Frontend component (Vite + React + MeshJS): the Heartbeat app
+# Part of heartbeat
+#
+# Reads the chain from the root ../.env (a running devnet sets INDEXER_URL)
+# or, on preprod, the judge's own key from .env.local (see .env.example), and
+# the deployment from ../deployments/<network>.json.
+
+# The app imports the off-chain package, so build it first when it is missing.
+_install:
+    @if [ ! -d ../off-chain/dist ]; then just -f ../off-chain/Justfile build; fi
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# Typecheck and bundle into dist/.
+build: _install
+    @npm run --silent build
+
+# The app has no tests of its own here: its transactions are checked on a
+# devnet by `just flows`, and its rules by the off-chain and on-chain tests.
+test: _install
+    @npm run --silent typecheck
+
+clean:
+    @rm -rf node_modules dist
+
+# Start the app on http://localhost:5173.
+dev: _install
+    @npx vite
+
+# Every transaction the app sends, run headless on a local devnet with a
+# deployment and a running bot (see scripts/flows.devnet.ts).
+flows: _install
+    @just -f ../off-chain/Justfile _install
+    @../off-chain/node_modules/.bin/tsx scripts/flows.devnet.ts
