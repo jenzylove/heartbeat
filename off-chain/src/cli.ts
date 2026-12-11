@@ -82,7 +82,7 @@ async function connect(): Promise<Ctx> {
   const address = await wallet.getChangeAddress();
   const keyHash = deserializeAddress(address).pubKeyHash;
   const networkName = env.provider.kind === "yaci" ? "devnet" : env.network;
-  const deploymentPath = resolve(process.env.HEARTBEAT_DEPLOYMENT ?? `../deployments/${networkName}.json`);
+  const deploymentPath = resolve(process.env.HEARTBEAT_DEPLOYMENT?.trim() || `../deployments/${networkName}.json`);
   const chainTime = async () => Number((await provider.get("blocks/latest")).time) * 1000;
   const confirmed = async (txHash: string) => {
     for (let i = 0; i < 120; i++) {
