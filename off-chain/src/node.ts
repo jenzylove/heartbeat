@@ -4,6 +4,7 @@ import { config as loadDotenv } from "dotenv";
 import {
   BlockfrostProvider,
   customNetwork,
+  KoiosProvider,
   MeshWallet,
   NetworkInput,
   YaciProvider,
@@ -30,14 +31,63 @@ const demeterUrl = (network: Network, apiKey: string) =>
 //   • INDEXER_URL set → a local devnet is up (e.g. Yaci DevKit). Use a
 //     YaciProvider against its Blockfrost-compatible API; no API key is
 //     needed, and the devnet's faucet (YACI_ADMIN_URL) can fund wallets.
-//   • INDEXER_URL absent → Demeter's Blockfrost-compatible API, which needs
-//     DEMETER_API_KEY.
-export type ChainProvider = BlockfrostProvider | YaciProvider;
+//   • INDEXER_URL absent → Blockfrost (BLOCKFROST_PROJECT_ID), Demeter's
+//     Blockfrost-compatible API (DEMETER_API_KEY), or with neither, Koios,
+//     whose public tier needs no key (KOIOS_TOKEN is optional).
+export type ChainProvider = BlockfrostProvider | YaciProvider | KoiosChain;
 
 export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
   | { kind: "blockfrost"; url: string }
-  | { kind: "blockfrost-id"; projectId: string };
+  | { kind: "blockfrost-id"; projectId: string }
+  | { kind: "koios"; network: Network; token?: string };
+
+/**
+ * Koios, with the few Blockfrost style reads the bot and the command line make
+ * (`blocks/latest`, `scripts/{hash}/cbor`), so every caller sees one API.
+ */
+export class KoiosChain extends KoiosProvider {
+  private readonly base: string;
+  private readonly token?: string;
+
+  constructor(network: Network, token?: string) {
+    // Koios names mainnet "api".
+    const host = (network === "mainnet" ? "api" : network) as "api" | "preprod" | "preview";
+    // Without a token, Mesh sends no Authorization header: the public tier.
+    if (token) super(host, token);
+    else super(...([host] as unknown as [typeof host, string]));
+    this.base = `https://${host}.koios.rest/api/v1`;
+    this.token = token;
+  }
+
+  private async call(path: string, body?: unknown): Promise<any> {
+    const headers: Record<string, string> = { accept: "application/json" };
+    if (this.token) headers.authorization = `Bearer ${this.token}`;
+    if (body !== undefined) headers["content-type"] = "application/json";
+    const res = await fetch(`${this.base}/${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`Koios answered ${res.status} for ${path}`);
+    return res.json();
+  }
+
+  async get(path: string): Promise<any> {
+    if (path === "blocks/latest") {
+      const [tip] = (await this.call("tip")) as { block_time: number; abs_slot: number; block_height: number }[];
+      if (!tip) throw new Error("Koios returned no tip");
+      return { time: tip.block_time, slot: tip.abs_slot, height: tip.block_height };
+    }
+    const script = /^scripts\/([0-9a-f]{56})\/cbor$/.exec(path);
+    if (script) {
+      const [info] = (await this.call("script_info", { _script_hashes: [script[1]] })) as { bytes?: string }[];
+      if (!info?.bytes) throw new Error(`Koios has no script ${script[1]}`);
+      return { cbor: info.bytes };
+    }
+    throw new Error(`Koios has no equivalent of ${path}`);
+  }
+}
 
 export type HeartbeatEnv = {
   network: Network;
@@ -57,7 +107,8 @@ export type EnvResult =
  * already set in `process.env`.
  *
  * Connecting to a local devnet (INDEXER_URL set): requires MNEMONIC.
- * Connecting to Demeter (INDEXER_URL absent): requires DEMETER_API_KEY and
+ * Connecting to a public network (INDEXER_URL absent): BLOCKFROST_PROJECT_ID,
+ * DEMETER_API_KEY, or neither for Koios (KOIOS_TOKEN optional), and
  * MNEMONIC. CARDANO_NETWORK is optional (preview | preprod | mainnet;
  * default preprod).
  */
@@ -84,16 +135,15 @@ export function loadEnv(
   } else {
     const projectId = (process.env.BLOCKFROST_PROJECT_ID ?? "").trim();
     const apiKey = (process.env.DEMETER_API_KEY ?? "").trim();
+    const koiosToken = (process.env.KOIOS_TOKEN ?? "").trim();
+    const net = network in NETWORK_IDS ? network : "preprod";
     if (projectId) {
       provider = { kind: "blockfrost-id", projectId };
+    } else if (apiKey) {
+      provider = { kind: "blockfrost", url: demeterUrl(net, apiKey) };
     } else {
-      if (!apiKey) {
-        missing.push("BLOCKFROST_PROJECT_ID or DEMETER_API_KEY (or start a local devnet: INDEXER_URL)");
-      }
-      provider = {
-        kind: "blockfrost",
-        url: demeterUrl(network in NETWORK_IDS ? network : "preprod", apiKey),
-      };
+      // No key at all: Koios's public tier.
+      provider = { kind: "koios", network: net, token: koiosToken || undefined };
     }
   }
 
@@ -121,6 +171,7 @@ export function createProvider(config: ProviderConfig): ChainProvider {
       : new YaciProvider(config.url);
   }
   if (config.kind === "blockfrost-id") return new BlockfrostProvider(config.projectId);
+  if (config.kind === "koios") return new KoiosChain(config.network, config.token);
   // A URL (not a project id) selects Mesh's custom-endpoint mode.
   return new BlockfrostProvider(config.url);
 }
