@@ -35,3 +35,4 @@ on-chain/plutus.json
 off-chain/vendor/**/dist/
 # A local devnet's deployment changes with every devnet; preprod's is committed.
 deployments/devnet.json
+deployments/devnet-*.json

@@ -53,6 +53,24 @@ const ALWAYS_TRUE: PlutusScript = {
 };
 const STAKE_NAME = "7374616b65"; // "stake"
 export const TEMPLATE = "00".repeat(32);
+
+/**
+ * How far apart the setups' times are. A devnet makes a block every second;
+ * preprod every 20 s or so, and its tip lags the clock, so a validity window
+ * or a stage has to be minutes long there.
+ */
+export type Pace = {
+  /** From the tip to a proposal's start, and a proposal transaction's window. */
+  lead: number;
+  draft: number;
+  voting: number;
+  tally: number;
+  /** A roster change's apply delay and its propose window. */
+  applyDelay: number;
+  ttl: number;
+};
+export const DEVNET_PACE: Pace = { lead: 10_000, draft: 40_000, voting: 20_000, tally: 20_000, applyDelay: 15_000, ttl: 20_000 };
+export const PREPROD_PACE: Pace = { lead: 240_000, draft: 360_000, voting: 300_000, tally: 300_000, applyDelay: 240_000, ttl: 240_000 };
 export const FEE = 2_000_000n;
 export const BUDGET = 5_000_000n;
 
@@ -100,7 +118,14 @@ export type DaoFixture = {
 
 /** A DAO whose member opened a proposal with enough stake to be accepted, and
  * scheduled one job for each step (accept, end voting, end). */
-export async function setupDaoProposal(net: Net, hb: Heartbeat, admin: Actor, member: Actor): Promise<DaoFixture> {
+export async function setupDaoProposal(
+  net: Net,
+  hb: Heartbeat,
+  admin: Actor,
+  member: Actor,
+  template = TEMPLATE,
+  pace: Pace = DEVNET_PACE,
+): Promise<DaoFixture> {
   // The DAO: its stake token, its settings instance and its three scripts.
   const stakePolicy = resolveScriptHash(ALWAYS_TRUE.code, "V3");
   await submit(
@@ -126,7 +151,7 @@ export async function setupDaoProposal(net: Net, hb: Heartbeat, admin: Actor, me
   const stake = stakeScript(daoParams);
   const proposal = proposalScript(daoParams);
   const proposalPolicy = resolveScriptHash(proposal.code, "V3");
-  const timings = { draftLength: 40_000, votingLength: 20_000, tallyLength: 20_000 };
+  const timings = { draftLength: pace.draft, votingLength: pace.voting, tallyLength: pace.tally };
   const thresholds = { create: 100_000n, cosign: 50_000n, accept: 100_000n, vote: 10_000n, execute: 200_000n };
   const dao: DaoSettings = {
     thresholds,
@@ -166,7 +191,7 @@ export async function setupDaoProposal(net: Net, hb: Heartbeat, admin: Actor, me
   );
   const stakeUtxo = (await net.utxosAt(stakeScriptAddress(stake))).find((u) => u.input.txHash === staked.txHash)!;
   const validFrom = onGrid(net.builder, await net.tipTime(), 0);
-  const startTime = validFrom + 10_000;
+  const startTime = validFrom + pace.lead;
   const name = nftNameFromRef(stakeUtxo.input);
   const datum: ProposalDatum = {
     thresholds,
@@ -198,7 +223,7 @@ export async function setupDaoProposal(net: Net, hb: Heartbeat, admin: Actor, me
   // redeemer names its seed, so each job is created in its own transaction.
   const seeds = (await member.wallet.getUtxos()).filter((u) => u.output.amount.length === 1);
   if (seeds.length < 3) throw new Error("not enough seeds for the DAO jobs");
-  const base = { owner: { kind: "key" as const, hash: member.keyHash }, refund: member.address, fee: FEE, template: TEMPLATE };
+  const base = { owner: { kind: "key" as const, hash: member.keyHash }, refund: member.address, fee: FEE, template };
   const jobs: DaoFixture["jobs"] = [];
   for (const [i, step] of DAO_STEPS.entries()) {
     const j = createJobParts(hb, {
@@ -239,11 +264,12 @@ export async function setupRosterChange(
   operator: Actor,
   authorizer: ScriptAuthorizer,
   template = TEMPLATE,
+  pace: Pace = DEVNET_PACE,
 ): Promise<RosterFixture> {
   const applyAuth = { kind: "script" as const, hash: hb.autoApplyHash };
   await split(net, admin, 3);
   const [seed] = (await admin.wallet.getUtxos()).filter((u) => u.output.amount.length === 1);
-  const applyDelay = 15_000;
+  const applyDelay = pace.applyDelay;
   const roster = settingsScript({
     seedUtxo: seed!.input,
     proposeAuth: { kind: "key", hash: admin.keyHash },
@@ -282,14 +308,14 @@ export async function setupRosterChange(
       validFrom,
       proposeAuth: { kind: "key", hash: admin.keyHash },
       applyDelay,
-      ttlMs: 20_000,
+      ttlMs: pace.ttl,
     }),
     admin,
   );
   const proposed: SettingsDatum = {
     current: rosterToData(first),
     next: rosterToData(second),
-    nextApply: validFrom + 20_000 + applyDelay,
+    nextApply: validFrom + pace.ttl + applyDelay,
   };
 
   // The admin pays a job to apply it when the delay is over.

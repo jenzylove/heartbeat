@@ -8,6 +8,7 @@
 //   bond show        this operator's bond
 //   bond exit        start leaving: the bond can be withdrawn after the delay
 //   bond withdraw    take the bond back once its exit time has come
+//   showcase         the acceptance runs A3, A5 to A8 end to end (src/showcase.ts)
 //
 // Connection and wallet come from the environment (see .env.example): the
 // shared ../.env picks the chain, .env.local holds MNEMONIC and an API key.
@@ -37,6 +38,7 @@ import { bondConfigOf, type Deployment, describeDeployment, heartbeatOf, rosterO
 import { onGrid } from "./job.js";
 import { type ChainProvider, connectFromEnv, type HeartbeatEnv, loadEnv } from "./node.js";
 import { DEFAULT_JOB_PARAMS, Heartbeat, scriptHash } from "./scripts.js";
+import { showcase } from "./showcase.js";
 import { mnemonicOperator } from "./tx3.js";
 
 const ADA = 1_000_000n;
@@ -331,18 +333,40 @@ const HELP = `Usage: just bot [command]
   bond show        this operator's bond
   bond exit        start leaving
   bond withdraw    take the bond back after the exit delay
+  showcase         the acceptance runs end to end: pay me, a grouped run,
+                   DAO steps, a settings apply and a slash (needs MNEMONIC_B,
+                   a second operator on the roster that never runs)
 
 Settings: off-chain/.env.local (see off-chain/.env.example).`;
 
 async function main() {
   const [command = "run", ...args] = process.argv.slice(2);
   if (command === "help" || command === "--help" || command === "-h") return say(HELP);
-  const known = ["run", "once", "status", "deploy", "bond"];
+  const known = ["run", "once", "status", "deploy", "bond", "showcase"];
   if (!known.includes(command)) fail(`Unknown command "${command}".\n\n${HELP}`);
   const ctx = await connect();
   if (command === "run" || command === "once") return cmdRun(ctx, command === "once");
   if (command === "status") return cmdStatus(ctx);
   if (command === "deploy") return cmdDeploy(ctx, args);
+  if (command === "showcase") {
+    const d = readDeployment(ctx);
+    const bWords = (process.env.MNEMONIC_B ?? "").trim();
+    return showcase(
+      {
+        provider: ctx.provider,
+        builder: ctx.builder,
+        networkName: ctx.networkName,
+        deploymentPath: ctx.deploymentPath,
+        chainTime: ctx.chainTime,
+        a: { wallet: ctx.wallet, address: ctx.address, keyHash: ctx.keyHash },
+        bWords: bWords ? bWords.split(/\s+/) : null,
+        makeBot: () => makeBot(ctx, d),
+        say,
+        fail,
+      },
+      d,
+    );
+  }
   return cmdBond(ctx, args);
 }
 
