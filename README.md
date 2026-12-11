@@ -91,15 +91,19 @@ running bot. On the local devnet it passes every one:
 
 ## Preprod deployment
 
-Filled in from `deployments/preprod.json` and the showcase run once
-deployed.
+Live on preprod since 2026-12-11 21:31 UTC, from
+`deployments/preprod.json`. Roster: operators A and B, turns of 120 s,
+penalty 5 ADA, owner share 50%, apply delay 120 s, bond exit delay 600 s,
+bond minimum 10 ADA.
 
 | Script | Hash / policy id | Address |
 | ------ | ---------------- | ------- |
-| job | to be deployed | to be deployed |
-| bond | to be deployed | to be deployed |
-| auto_apply | to be deployed | to be deployed |
-| roster (settings) | to be deployed | to be deployed |
+| job | `4f0a6e964aa5cd5b5832ec0645c3353915938e3970f5048edc2f8579` | [`addr_test1wp8s5m5kf2ju6k6cxtkqv3wrx5u3tyuw89c02pywmshc27g3s96uu`](https://preprod.cardanoscan.io/address/addr_test1wp8s5m5kf2ju6k6cxtkqv3wrx5u3tyuw89c02pywmshc27g3s96uu) |
+| bond | `cfea6ad7599deeb1e7e504bd5fc2fa99c6e317eeb44dfbedca88895b` | [`addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4`](https://preprod.cardanoscan.io/address/addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4) |
+| auto_apply | `5c1c28d431a38df355dfa96a41ef270915b26a4170ad19ce00863c3f` | withdraw script, registered in [7d0baddc02…](https://preprod.cardanoscan.io/transaction/7d0baddc020cacd75ffc411da1678e13ffab851dd450170e48744d1b6bab6b91) |
+| roster (settings) | `f40d347074fefda98847fbc35213f4355d6d2be56805a2e87b745591` | [`addr_test1wr6q6drswnl0m2vgglaux5sn7s646mftu45qtghg0d69tygl4ydza`](https://preprod.cardanoscan.io/address/addr_test1wr6q6drswnl0m2vgglaux5sn7s646mftu45qtghg0d69tygl4ydza), launched in [bf236e5486…](https://preprod.cardanoscan.io/transaction/bf236e54861628d4cbfe108ba6c0e8b2b919612a31488ea18943dd9fc886e5ea) |
+
+Operator A's 30 ADA bond: [2455de2e8d…](https://preprod.cardanoscan.io/transaction/2455de2e8dd7c538f878513b5b9fc4a42424132f0716148cfbde10b676c00257).
 
 | Test | Preprod transactions |
 | ---- | -------------------- |
