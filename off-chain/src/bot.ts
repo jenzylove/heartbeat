@@ -47,7 +47,7 @@ import type { Party } from "tx3-sdk";
 import { type BondConfig, bondAddress, readBonds, slashParts } from "./bond.js";
 import { burnRedeemer, dueOf, resolveAnchor, type Roster } from "./data.js";
 import { decodeProposalDatum, decodeRoster, decodeSettingsDatum, onTurn } from "./decode.js";
-import { type Job, onGrid, readJob, runParts } from "./job.js";
+import { type Job, onGrid, readJob, runParts, runUntil } from "./job.js";
 import {
   type DaoStep,
   daoStepParts,
@@ -456,7 +456,9 @@ export class Bot {
     const { hb } = this.cfg;
     const due = Math.max(...group.map((r) => r.due));
     const now = await this.nowFor(due);
-    const parts: PartEntry[] = [validity({ from: now })];
+    // One window for the group: the tightest bound any of its runs needs.
+    const until = Math.min(...group.map((r) => runUntil(r.job.datum, now, !!r.roster?.sign)));
+    const parts: PartEntry[] = [validity({ from: now, until })];
     const burns: Record<string, bigint> = {};
     const withdrawn = new Set<string>();
     let outputs = 0;

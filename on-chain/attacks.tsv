@@ -6,12 +6,14 @@ Run against another instance of the target	run_rejects_another_instance	the anch
 Two jobs paid by one target move	run_two_jobs_one_target	one job per target move
 Run twice in one period	run_too_early	next_due moves past now
 A late run paid for every missed period	run_catch_up_must_skip_missed_periods	next_due jumps past now
+A late run claims an old now to be paid period by period	run_window_too_long,run_needs_an_upper_bound	the upper bound is at most run_window after now
+Operator on turn runs late but claims an on time now	turns_on_turn_run_must_land_inside_grace	inside grace the run must land before due plus grace
 Operator takes more than the fee	run_operator_takes_too_much,run_cannot_change_the_fee	the budget drops by the fee only
 Treasury cut skipped	run_must_record_the_cut	the cut is owed until treasury_min
 One refund or treasury output counted for two jobs	run_two_closings_share_one_refund,run_final_untagged_treasury_does_not_count	outputs are tagged with the job name
 Budget runs dry and the job is stranded	run_low_budget_must_close	a run that leaves too little closes the job
 Stranger cancels a job	cancel_by_stranger	the owner credential
-Bot claims a little at a time to farm fees	partial_claim_must_take_all_that_vested,partial_claim_short_by_one	forwarder: the full vested amount
+Bot claims a little at a time to farm fees	partial_claim_must_take_all_that_vested,partial_claim_short_by_one,ada_partial_claim_is_refused	forwarder: the full vested amount
 Bot keeps the claimed money	payment_elsewhere_does_not_count,untagged_payment_does_not_count,tokens_moved_to_a_lookalike_do_not_count_as_kept	forwarder: everything to the tagged recipient
 Bot pays itself over the fee cap	final_claim_with_run_over_fee_cap	forwarder: the fee cap
 Off turn operator front runs	turns_others_wait_for_grace	the on turn signature inside grace

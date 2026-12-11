@@ -17,4 +17,3 @@ pub fn burns_only_jobs(mint: assets.Assets, job_policy: ScriptHash) -> Bool {
     },
   )
 }
-

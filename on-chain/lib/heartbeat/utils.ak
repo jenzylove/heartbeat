@@ -12,7 +12,9 @@ use cardano/transaction.{
   InlineDatum, Input, Output, OutputReference, Spend, Transaction,
 }
 use contracts_library/settings/utils as settings_utils
-use heartbeat/types.{Anchor, ByRef, Follow, Once, Recurring, Roster, Schedule, Turns}
+use heartbeat/types.{
+  Anchor, ByRef, Follow, Once, Recurring, Roster, Schedule, Turns,
+}
 
 /// "Now" as scripts see it: the finite lower bound of the validity range.
 /// Fails without one.
@@ -80,7 +82,11 @@ pub fn unique_name(value: assets.Assets, policy: PolicyId) -> Option<AssetName> 
 }
 
 /// Does the value hold only lovelace and exactly one `(policy, name)`?
-pub fn only_ada_and(value: assets.Assets, policy: PolicyId, name: AssetName) -> Bool {
+pub fn only_ada_and(
+  value: assets.Assets,
+  policy: PolicyId,
+  name: AssetName,
+) -> Bool {
   when assets.flatten(assets.without_lovelace(value)) is {
     [(p, n, 1)] -> p == policy && n == name
     _ -> False
@@ -106,8 +112,11 @@ pub fn paid_to(outputs: List<Output>, address: Address, tag: Data) -> Int {
 
 /// The roster read from its settings instance, given as a reference input.
 pub fn read_roster(tx: Transaction, turns: Turns) -> Roster {
-  let settings =
-    settings_utils.get_settings_datum(tx, turns.roster_policy, turns.roster_name)
+  let settings = settings_utils.get_settings_datum(
+    tx,
+    turns.roster_policy,
+    turns.roster_name,
+  )
   expect roster: Roster = settings.current
   roster
 }
@@ -117,7 +126,10 @@ pub fn on_turn(roster: Roster, at: Int) -> VerificationKeyHash {
   expect roster.turn_length > 0
   let count = list.length(roster.operators)
   expect count > 0
-  expect Some(operator) = list.at(roster.operators, at / roster.turn_length % count)
+  expect Some(operator) = list.at(
+    roster.operators,
+    at / roster.turn_length % count,
+  )
   operator
 }
 
@@ -131,7 +143,12 @@ pub fn input_at(inputs: List<Input>, ref: OutputReference) -> Option<Input> {
 pub fn resolve_anchor(anchor: Anchor, job_ref: OutputReference) -> Anchor {
   when anchor is {
     Follow { out } ->
-      ByRef(OutputReference { transaction_id: job_ref.transaction_id, output_index: out })
+      ByRef(
+        OutputReference {
+          transaction_id: job_ref.transaction_id,
+          output_index: out,
+        },
+      )
     _ -> anchor
   }
 }

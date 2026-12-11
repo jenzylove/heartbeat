@@ -1,10 +1,12 @@
 //// Unit tests for the vesting forwarder (`spec/heartbeat.md` §5).
 
-use cardano/address.{Address, Script, VerificationKey, from_script, from_verification_key}
+use cardano/address.{
+  Address, Script, VerificationKey, from_script, from_verification_key,
+}
 use cardano/assets
 use cardano/transaction.{InlineDatum, Input, Output, Transaction}
 use contracts_library/vesting/types.{VestedAsset, VestingDatum} as vesting_types
-use heartbeat/forwarder_rules.{Params, validate}
+use heartbeat/forwarder_rules.{Params, ada_slack, validate}
 use heartbeat/tests/kit.{
   job_datum, job_hash, job_input, owner_key, pay, ref, spend, tx_a, tx_at, tx_b,
 }
@@ -67,12 +69,7 @@ fn to_recipient(lovelace: Int, tokens: Int, tag: Data) -> Output {
 }
 
 fn claim_tx(outputs: List<Output>) -> Transaction {
-  tx_at(
-    50_000,
-    [vesting_input(100)],
-    outputs,
-    [spend(ref(tx_a, 0), Claim)],
-  )
+  tx_at(50_000, [vesting_input(100)], outputs, [spend(ref(tx_a, 0), Claim)])
 }
 
 test partial_claim_forwards_every_token() {
@@ -90,6 +87,61 @@ test partial_claim_must_take_all_that_vested() fail {
     params(),
     fwd,
     claim_tx([vesting_output(61), to_recipient(1_200_000, 39, fwd)]),
+  )
+}
+
+// An ada position: 100 ada vesting from 0 to 100_000.
+
+fn ada_position() -> VestingDatum {
+  VestingDatum {
+    ..position(),
+    vesting: [VestedAsset { policy: "", name: "", total: 100_000_000 }],
+  }
+}
+
+fn ada_claim_tx(kept: Int, paid: Int) -> Transaction {
+  let input = Input {
+    output_reference: ref(tx_a, 0),
+    output: Output {
+      address: from_script(vesting_hash),
+      value: assets.from_lovelace(100_000_000),
+      datum: InlineDatum(ada_position()),
+      reference_script: None,
+    },
+  }
+  let cont = Output {
+    address: from_script(vesting_hash),
+    value: assets.from_lovelace(kept),
+    datum: InlineDatum(ada_position()),
+    reference_script: None,
+  }
+  tx_at(
+    50_000,
+    [input],
+    [cont, pay(recipient(), paid, fwd)],
+    [spend(ref(tx_a, 0), Claim)],
+  )
+}
+
+test ada_claim_takes_all_that_vested() {
+  validate(params(), fwd, ada_claim_tx(50_000_000, 50_000_000))
+}
+
+test ada_claim_may_keep_the_ledger_minimum() {
+  validate(
+    params(),
+    fwd,
+    ada_claim_tx(50_000_000 + ada_slack, 50_000_000 - ada_slack),
+  )
+}
+
+/// Ada positions get the same rule as tokens: an operator cannot claim a
+/// little each period and still be paid each time.
+test ada_partial_claim_is_refused() fail {
+  validate(
+    params(),
+    fwd,
+    ada_claim_tx(50_000_000 + ada_slack + 1, 50_000_000 - ada_slack - 1),
   )
 }
 
@@ -133,25 +185,23 @@ test final_claim_without_run_pays_all_lovelace() fail {
 /// Final claim from a job run: the operator may keep up to `fee_cap`.
 test final_claim_with_run_allows_fee_cap() {
   let d = JobDatum { ..job_datum(), anchor: ByRef(ref(tx_a, 0)) }
-  let tx =
-    tx_at(
-      50_000,
-      [vesting_input(100), job_input(d, 10_000_000)],
-      [to_recipient(1_700_000, 100, fwd)],
-      [spend(ref(tx_a, 0), Claim), spend(ref(tx_b, 1), Run(None))],
-    )
+  let tx = tx_at(
+    50_000,
+    [vesting_input(100), job_input(d, 10_000_000)],
+    [to_recipient(1_700_000, 100, fwd)],
+    [spend(ref(tx_a, 0), Claim), spend(ref(tx_b, 1), Run(None))],
+  )
   validate(params(), fwd, tx)
 }
 
 test final_claim_with_run_over_fee_cap() fail {
   let d = JobDatum { ..job_datum(), anchor: ByRef(ref(tx_a, 0)) }
-  let tx =
-    tx_at(
-      50_000,
-      [vesting_input(100), job_input(d, 10_000_000)],
-      [to_recipient(1_699_999, 100, fwd)],
-      [spend(ref(tx_a, 0), Claim), spend(ref(tx_b, 1), Run(None))],
-    )
+  let tx = tx_at(
+    50_000,
+    [vesting_input(100), job_input(d, 10_000_000)],
+    [to_recipient(1_699_999, 100, fwd)],
+    [spend(ref(tx_a, 0), Claim), spend(ref(tx_b, 1), Run(None))],
+  )
   validate(params(), fwd, tx)
 }
 

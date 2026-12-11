@@ -1,7 +1,9 @@
 //// Shared fixtures for the Heartbeat unit tests.
 
 use aiken/interval
-use cardano/address.{Address, VerificationKey, from_script, from_verification_key}
+use cardano/address.{
+  Address, VerificationKey, from_script, from_verification_key,
+}
 use cardano/assets.{Assets}
 use cardano/transaction.{
   InlineDatum, Input, Output, OutputReference, Redeemer, ScriptPurpose, Spend,
@@ -9,23 +11,23 @@ use cardano/transaction.{
 }
 use contracts_library/settings/types.{SettingsDatum} as settings_types
 use heartbeat/job_rules.{Params}
-use heartbeat/types.{
-  ByRef, JobDatum, Recurring, Roster, Turns,
-}
+use heartbeat/types.{ByRef, JobDatum, Recurring, Roster, Turns}
 
 pub const job_hash = #"10101010101010101010101010101010101010101010101010101010"
 
 pub const target_hash =
   #"20202020202020202020202020202020202020202020202020202020"
 
-pub const other_hash = #"30303030303030303030303030303030303030303030303030303030"
+pub const other_hash =
+  #"30303030303030303030303030303030303030303030303030303030"
 
 pub const roster_policy =
   #"40404040404040404040404040404040404040404040404040404040"
 
 pub const roster_name = "roster"
 
-pub const owner_key = #"50505050505050505050505050505050505050505050505050505050"
+pub const owner_key =
+  #"50505050505050505050505050505050505050505050505050505050"
 
 pub const op_a = #"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
 
@@ -34,9 +36,11 @@ pub const op_b = #"b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
 pub const treasury_key =
   #"60606060606060606060606060606060606060606060606060606060"
 
-pub const tx_a = #"aaaa000000000000000000000000000000000000000000000000000000000000"
+pub const tx_a =
+  #"aaaa000000000000000000000000000000000000000000000000000000000000"
 
-pub const tx_b = #"bbbb000000000000000000000000000000000000000000000000000000000000"
+pub const tx_b =
+  #"bbbb000000000000000000000000000000000000000000000000000000000000"
 
 pub const run_tx_id =
   #"cccc000000000000000000000000000000000000000000000000000000000000"
@@ -156,7 +160,10 @@ pub fn pay(to: Address, lovelace: Int, tag: Data) -> Output {
   }
 }
 
-pub fn spend(r: OutputReference, redeemer: Data) -> Pair<ScriptPurpose, Redeemer> {
+pub fn spend(
+  r: OutputReference,
+  redeemer: Data,
+) -> Pair<ScriptPurpose, Redeemer> {
   Pair(Spend(r), redeemer)
 }
 
@@ -169,9 +176,9 @@ pub fn tx_at(
   Transaction {
     ..placeholder,
     id: run_tx_id,
-    inputs: inputs,
-    outputs: outputs,
-    redeemers: redeemers,
+    inputs,
+    outputs,
+    redeemers,
     validity_range: interval.between(now, now + 60_000),
   }
 }

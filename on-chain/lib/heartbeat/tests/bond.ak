@@ -7,7 +7,7 @@ use cardano/transaction.{InlineDatum, Input, Output, Transaction}
 use heartbeat/bond_rules.{Params, validate}
 use heartbeat/tests/kit.{
   job_datum, job_hash, job_input, op_a, op_b, pay, ref, refund, roster_input,
-  roster_name, roster_policy, spend, tx_at, tx_b, turns,
+  roster_name, roster_policy, spend, turns, tx_at, tx_b,
 }
 use heartbeat/types.{BondDatum, Exit, JobDatum, Run, Slash, TopUp, Withdraw}
 
@@ -58,16 +58,15 @@ fn slash_tx(
   outputs: List<Output>,
   job_redeemer: Data,
 ) -> Transaction {
-  let tx =
-    tx_at(
-      now,
-      [job_input(turns_job(), 10_000_000), ..bonds],
-      outputs,
-      [
-        spend(ref(tx_b, 1), job_redeemer),
-        spend(ref(bond_ref_tx, 0), Slash { job_ref: ref(tx_b, 1), out: 0 }),
-      ],
-    )
+  let tx = tx_at(
+    now,
+    [job_input(turns_job(), 10_000_000), ..bonds],
+    outputs,
+    [
+      spend(ref(tx_b, 1), job_redeemer),
+      spend(ref(bond_ref_tx, 0), Slash { job_ref: ref(tx_b, 1), out: 0 }),
+    ],
+  )
   Transaction { ..tx, reference_inputs: [roster_input()] }
 }
 
@@ -87,7 +86,10 @@ test slash_late_operator() {
     slash_tx(
       10_600,
       [bond_input(0, op_a, 10_000_000)],
-      [bond_output(op_a, 7_000_000), pay(refund(), 1_500_000, ref(bond_ref_tx, 0))],
+      [
+        bond_output(op_a, 7_000_000),
+        pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
+      ],
       Run(Some(0)),
     ),
     op_a,
@@ -99,7 +101,10 @@ test slash_inside_grace_is_refused() fail {
     slash_tx(
       10_400,
       [bond_input(0, op_a, 10_000_000)],
-      [bond_output(op_a, 7_000_000), pay(refund(), 1_500_000, ref(bond_ref_tx, 0))],
+      [
+        bond_output(op_a, 7_000_000),
+        pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
+      ],
       Run(Some(0)),
     ),
     op_a,
@@ -111,7 +116,10 @@ test slash_wrong_operator() fail {
     slash_tx(
       10_600,
       [bond_input(0, op_b, 10_000_000)],
-      [bond_output(op_b, 7_000_000), pay(refund(), 1_500_000, ref(bond_ref_tx, 0))],
+      [
+        bond_output(op_b, 7_000_000),
+        pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
+      ],
       Run(Some(0)),
     ),
     op_b,
@@ -123,7 +131,10 @@ test slash_needs_the_job_run() fail {
     slash_tx(
       10_600,
       [bond_input(0, op_a, 10_000_000)],
-      [bond_output(op_a, 7_000_000), pay(refund(), 1_500_000, ref(bond_ref_tx, 0))],
+      [
+        bond_output(op_a, 7_000_000),
+        pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
+      ],
       TopUp,
     ),
     op_a,
@@ -135,7 +146,10 @@ test slash_owner_share_is_paid() fail {
     slash_tx(
       10_600,
       [bond_input(0, op_a, 10_000_000)],
-      [bond_output(op_a, 7_000_000), pay(refund(), 1_499_999, ref(bond_ref_tx, 0))],
+      [
+        bond_output(op_a, 7_000_000),
+        pay(refund(), 1_499_999, ref(bond_ref_tx, 0)),
+      ],
       Run(Some(0)),
     ),
     op_a,
@@ -147,7 +161,10 @@ test slash_takes_no_more_than_the_penalty() fail {
     slash_tx(
       10_600,
       [bond_input(0, op_a, 10_000_000)],
-      [bond_output(op_a, 6_999_999), pay(refund(), 1_500_000, ref(bond_ref_tx, 0))],
+      [
+        bond_output(op_a, 6_999_999),
+        pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
+      ],
       Run(Some(0)),
     ),
     op_a,
@@ -156,27 +173,25 @@ test slash_takes_no_more_than_the_penalty() fail {
 
 /// Two bonds of the same operator cannot both be slashed for one late turn.
 test slash_twice_for_one_turn() fail {
-  let tx =
-    slash_tx(
-      10_600,
-      [bond_input(0, op_a, 10_000_000), bond_input(1, op_a, 10_000_000)],
-      [
-        bond_output(op_a, 7_000_000),
-        bond_output(op_a, 7_000_000),
-        pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
-        pay(refund(), 1_500_000, ref(bond_ref_tx, 1)),
-      ],
-      Run(Some(0)),
-    )
-  let tx =
-    Transaction {
-      ..tx,
-      redeemers: [
-        spend(ref(tx_b, 1), Run(Some(0))),
-        spend(ref(bond_ref_tx, 0), Slash { job_ref: ref(tx_b, 1), out: 0 }),
-        spend(ref(bond_ref_tx, 1), Slash { job_ref: ref(tx_b, 1), out: 1 }),
-      ],
-    }
+  let tx = slash_tx(
+    10_600,
+    [bond_input(0, op_a, 10_000_000), bond_input(1, op_a, 10_000_000)],
+    [
+      bond_output(op_a, 7_000_000),
+      bond_output(op_a, 7_000_000),
+      pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
+      pay(refund(), 1_500_000, ref(bond_ref_tx, 1)),
+    ],
+    Run(Some(0)),
+  )
+  let tx = Transaction {
+    ..tx,
+    redeemers: [
+      spend(ref(tx_b, 1), Run(Some(0))),
+      spend(ref(bond_ref_tx, 0), Slash { job_ref: ref(tx_b, 1), out: 0 }),
+      spend(ref(bond_ref_tx, 1), Slash { job_ref: ref(tx_b, 1), out: 1 }),
+    ],
+  }
   slash_ok(tx, op_a)
 }
 
@@ -194,18 +209,17 @@ test slash_exhausts_a_small_bond() {
 }
 
 fn exit_tx(signer: ByteArray, exit_at: Int) -> Transaction {
-  let tx =
-    tx_at(
-      1_000,
-      [bond_input(0, op_a, 10_000_000)],
-      [
-        Output {
-          ..bond_output(op_a, 10_000_000),
-          datum: InlineDatum(BondDatum { operator: op_a, exit_at: Some(exit_at) }),
-        },
-      ],
-      [],
-    )
+  let tx = tx_at(
+    1_000,
+    [bond_input(0, op_a, 10_000_000)],
+    [
+      Output {
+        ..bond_output(op_a, 10_000_000),
+        datum: InlineDatum(BondDatum { operator: op_a, exit_at: Some(exit_at) }),
+      },
+    ],
+    [],
+  )
   Transaction { ..tx, extra_signatories: [signer] }
 }
 

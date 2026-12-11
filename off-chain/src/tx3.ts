@@ -16,7 +16,7 @@ import type { ClientOptions } from "tx3-sdk/trp";
 import { advance, dueOf } from "./data.js";
 import { decodeProposalDatum } from "./decode.js";
 import { TEMPLATES } from "./templates.js";
-import type { Clock, Job } from "./job.js";
+import { type Clock, type Job, runUntil } from "./job.js";
 import { type DaoStep, stepWindow } from "./library.js";
 import type { Heartbeat } from "./scripts.js";
 import { Client } from "./tx3/client/heartbeat/protocol.js";
@@ -231,6 +231,7 @@ export function planTx3Run(hb: Heartbeat, r: Tx3Run): Tx3RunPlan {
     job_ref: ref(job.utxo),
     job_name: bytes(job.name),
     since_slot: clock.slotAt(now),
+    until_slot: slotAtOrBefore(clock, runUntil(d, now, false)),
   };
 
   // Where the target continues: only a partial vesting claim keeps a
@@ -268,7 +269,7 @@ export function planTx3Run(hb: Heartbeat, r: Tx3Run): Tx3RunPlan {
       if (target.step === "acceptDraft") {
         base = "run_dao_accept_draft";
         const until = stepWindow("acceptDraft", proposal).until!;
-        args = { ...step, until_slot: slotAtOrBefore(clock, until) };
+        args = { ...step, until_slot: slotAtOrBefore(clock, runUntil(d, now, false, until)) };
       } else if (target.step === "endVotingStage") {
         base = "run_dao_end_voting_stage";
         args = { ...step, votes: proposal.results.map(() => 0) };

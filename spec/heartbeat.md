@@ -83,10 +83,14 @@ Let `L` be the job's lovelace, `cut = fee * cut_bps / 10000`,
 
 **Run { target_out }**
 
-1. Now ≥ the due time.
-2. Turns mode, now < due + grace: the operator on turn signs. The operator on
-   turn at time `t` is `operators[(t / turn_length) mod n]`, read from the
-   roster reference input.
+1. Now ≥ the due time, and the validity range has a finite upper bound at
+   most `run_window` (3 minutes) after now. The ledger only checks that the
+   lower bound has passed, so without this bound a late run could claim any
+   earlier "now".
+2. Turns mode, now < due + grace: the operator on turn signs, and the upper
+   bound is at or before due + grace, so the run lands inside the grace
+   window. The operator on turn at time `t` is
+   `operators[(t / turn_length) mod n]`, read from the roster reference input.
 3. An input at `target_script` matches the resolved anchor and is spent with a
    redeemer whose constructor index is in `actions`.
 4. No other job input spent with `Run` resolves to the same anchor.
@@ -129,8 +133,9 @@ forwarder approves when:
 
 1. At least one vesting input names it as beneficiary and is spent with
    `Claim`.
-2. Each such claim takes all that has vested by now: for every non-ada asset,
-   the continuation keeps at most `total - vested(now)`.
+2. Each such claim takes all that has vested by now: for every vested asset,
+   the continuation keeps at most `total - vested(now)`, plus `ada_slack`
+   (2 ada) when the asset is ada, for the ledger's minimum.
 3. Every released token (inputs minus the continuations carrying a claim's
    datum) reaches outputs to `recipient` tagged with the inline datum
    `forwarder_hash`.
@@ -179,6 +184,8 @@ Its `publish` handler only accepts registering its stake credential.
 | Run against another instance of the target script | anchor match |
 | Two jobs paid by one target move | step 4 |
 | A late run paid for every missed period | `next_due` jumps past now |
+| A late run claims an old "now" to be paid period by period | upper bound at most `run_window` after now |
+| Operator on turn runs late but claims an on time "now" | inside grace, the upper bound is at or before due + grace |
 | Operator takes more than the fee | continuation ≥ `left`, refund ≥ `left - treasury` |
 | Treasury payment below the ledger minimum | cut is owed until `treasury_min` |
 | One refund or treasury output counted for two jobs | name tags |

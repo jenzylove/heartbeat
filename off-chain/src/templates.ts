@@ -11,7 +11,7 @@ export type TemplateKind = "heartbeat" | "vesting" | "dao" | "settings";
 
 export const TEMPLATES: Record<TemplateKind, { hash: string; file: string; txs: string[] }> = {
   heartbeat: {
-    hash: "2ed4aa0f2903f27ac0eb36e17e4bb79ddec71246d65c17642c6d0fa2233c880b",
+    hash: "0b0de5158cc076ff9e4710485ea9dafc8c6b61779f4c866f0d4e7c278049dd7e",
     file: "heartbeat/main.tx3",
     txs: [
       "run_settings_apply",

@@ -156,6 +156,26 @@ export function cancelParts(hb: Heartbeat, job: Job, ownerKey: string): PartEntr
 
 // -------------------------------------------------------------------- run
 
+/**
+ * The longest validity window a run may have, in ms (`run_window` in
+ * job_rules.ak). The lower bound is the on-chain "now", so the upper bound
+ * keeps it close to the time the run really lands.
+ */
+export const RUN_WINDOW_MS = 180_000;
+
+/**
+ * The upper bound of a run's validity window: at most `RUN_WINDOW_MS` after
+ * `now`, before `until` when the target has a deadline, and, for the operator
+ * on turn inside the grace window, at or before due + grace.
+ */
+export function runUntil(d: Pick<JobDatum, "schedule" | "turns">, now: number, signed: boolean, until?: number): number {
+  let bound = now + RUN_WINDOW_MS;
+  if (until !== undefined) bound = Math.min(bound, until);
+  if (signed && d.turns) bound = Math.min(bound, Number(dueOf(d.schedule) + d.turns.grace));
+  if (bound <= now) throw new Error("The grace window for this turn has passed");
+  return bound;
+}
+
 export type RunJob = {
   job: Job;
   /**
@@ -213,7 +233,7 @@ export function runParts(hb: Heartbeat, r: RunJob): RunPlan {
         data: (tx) => runRedeemer(targetOut === null ? null : tx.output(targetOut.label)),
       },
     }),
-    r.noValidity ? null : validity({ from: r.now, until: r.until }),
+    r.noValidity ? null : validity({ from: r.now, until: runUntil(d, r.now, !!r.operatorKey, r.until) }),
     r.roster ? referenceInput({ utxo: r.roster }) : null,
     r.operatorKey ? guard.pubKey({ keyHash: r.operatorKey }) : null,
   ];

@@ -7,7 +7,12 @@ use cardano/transaction.{OutputReference, Transaction}
 use heartbeat/job_rules.{Params, validate_mint, validate_spend}
 use heartbeat/types.{JobDatum, JobMintRedeemer, JobRedeemer}
 
-validator job(treasury: Address, cut_bps: Int, treasury_min: Int, reserve: Int) {
+validator job(
+  treasury: Address,
+  cut_bps: Int,
+  treasury_min: Int,
+  reserve: Int,
+) {
   spend(
     datum: Option<JobDatum>,
     redeemer: JobRedeemer,

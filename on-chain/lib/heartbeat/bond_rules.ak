@@ -5,8 +5,10 @@
 
 use aiken/collection/list
 use aiken/crypto.{ScriptHash}
-use cardano/assets.{PolicyId, AssetName}
-use cardano/transaction.{InlineDatum, Input, Output, OutputReference, Transaction}
+use cardano/assets.{AssetName, PolicyId}
+use cardano/transaction.{
+  InlineDatum, Input, Output, OutputReference, Transaction,
+}
 use heartbeat/types.{BondDatum, BondRedeemer, Exit, JobDatum, Slash, Withdraw}
 use heartbeat/utils.{
   constr_index, due_of, input_at, is_script, now, on_turn, paid_to, read_roster,
@@ -66,8 +68,16 @@ pub fn validate(
       expect only_slash_for(tx, own, job_ref, out)
       let (to_owner, penalty) = split(roster.penalty, roster.owner_share)
       let bond = assets.lovelace_of(own.output.value)
-      let take = if penalty > bond { bond } else { penalty }
-      let owner_cut = if take < penalty { take * roster.owner_share / 100 } else { to_owner }
+      let take = if penalty > bond {
+        bond
+      } else {
+        penalty
+      }
+      let owner_cut = if take < penalty {
+        take * roster.owner_share / 100
+      } else {
+        to_owner
+      }
       and {
         paid_to(tx.outputs, job.refund, own_ref) >= owner_cut,
         continues(params, own, d, bond - take, out, tx),

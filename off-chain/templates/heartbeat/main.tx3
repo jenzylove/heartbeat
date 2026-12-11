@@ -350,6 +350,9 @@ tx run_settings_apply(
     /// Slot of the validity lower bound: the on-chain now. At or after the
     /// job's due time and the settings `next_apply`.
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -405,6 +408,7 @@ tx run_settings_apply(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -445,6 +449,9 @@ tx run_settings_apply_treasury(
     settings_script: Bytes,
     new_current: Roster,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -506,6 +513,7 @@ tx run_settings_apply_treasury(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -729,6 +737,9 @@ tx run_dao_end_voting_stage(
     /// One zero per result: the empty tally.
     votes: List<Int>,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -784,6 +795,7 @@ tx run_dao_end_voting_stage(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -814,6 +826,9 @@ tx run_dao_end_voting_stage_treasury(
     proposal_script: Bytes,
     votes: List<Int>,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -875,6 +890,7 @@ tx run_dao_end_voting_stage_treasury(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -910,6 +926,9 @@ tx run_dao_end_proposal(
     /// The proposal NFT name.
     proposal_name: Bytes,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -960,6 +979,7 @@ tx run_dao_end_proposal(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -991,6 +1011,9 @@ tx run_dao_end_proposal_treasury(
     proposal_hash: Bytes,
     proposal_name: Bytes,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -1047,6 +1070,7 @@ tx run_dao_end_proposal_treasury(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -1096,6 +1120,9 @@ tx run_vesting_claim(
     /// The job's interval, unchanged.
     interval: Int,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -1159,6 +1186,7 @@ tx run_vesting_claim(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -1204,6 +1232,9 @@ tx run_vesting_claim_close(
     forwarder_reward: Bytes,
     forwarder_hash: Bytes,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -1262,6 +1293,7 @@ tx run_vesting_claim_close(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -1306,6 +1338,9 @@ tx run_vesting_claim_close_treasury(
     forwarder_reward: Bytes,
     forwarder_hash: Bytes,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -1370,6 +1405,7 @@ tx run_vesting_claim_close_treasury(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -1414,6 +1450,9 @@ tx run_vesting_claim_final(
     forwarder_reward: Bytes,
     forwarder_hash: Bytes,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -1463,6 +1502,7 @@ tx run_vesting_claim_final(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {
@@ -1506,6 +1546,9 @@ tx run_vesting_claim_final_treasury(
     forwarder_reward: Bytes,
     forwarder_hash: Bytes,
     since_slot: Int,
+    /// Slot of the validity upper bound: at most three minutes after
+    /// `since_slot` (the job's `run_window`).
+    until_slot: Int,
 ) {
     locals {
         cut: job_in.fee * cut_bps / 10000,
@@ -1561,6 +1604,7 @@ tx run_vesting_claim_final_treasury(
 
     validity {
         since_slot: since_slot,
+        until_slot: until_slot,
     }
 
     collateral {

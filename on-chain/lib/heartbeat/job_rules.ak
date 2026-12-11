@@ -14,14 +14,21 @@ use cardano/transaction.{
 }
 use contracts_library/authorization
 use heartbeat/types.{
-  Anchor, ByRef, ByToken, Burn, Cancel, Create, Follow, JobDatum,
+  Anchor, Burn, ByRef, ByToken, Cancel, Create, Follow, JobDatum,
   JobMintRedeemer, JobRedeemer, Once, Recurring, Run, Sweep, TopUp,
 }
 use heartbeat/utils.{
-  advance, constr_index, due_of, input_at, is_script, now, on_turn,
-  only_ada_and, paid_to, read_roster, resolve_anchor, spend_redeemer,
-  unique_name,
+  advance, constr_index, due_of, input_at, is_script, now, on_turn, only_ada_and,
+  paid_to, read_roster, resolve_anchor, spend_redeemer, unique_name, upper,
 }
+
+/// The longest validity window a run may have, in ms. The lower bound is the
+/// on-chain "now", and the ledger only checks that it has passed, so without
+/// an upper bound a late run could claim any earlier "now": an operator on
+/// turn could hide a missed turn, and a late run could be paid for every
+/// missed period. With this bound "now" is at most this far behind the real
+/// time the transaction landed.
+pub const run_window = 180_000
 
 /// Deployment parameters, baked into the job script hash.
 pub type Params {
@@ -50,16 +57,14 @@ pub fn cut_of(params: Params, fee: Int) -> Int {
 
 /// A datum is well formed when nothing in it can make the job misbehave.
 pub fn well_formed(d: JobDatum) -> Bool {
-  let schedule_ok =
-    when d.schedule is {
-      Recurring { interval, .. } -> interval > 0
-      Once { .. } -> True
-    }
-  let turns_ok =
-    when d.turns is {
-      Some(t) -> t.grace >= 0
-      None -> True
-    }
+  let schedule_ok = when d.schedule is {
+    Recurring { interval, .. } -> interval > 0
+    Once { .. } -> True
+  }
+  let turns_ok = when d.turns is {
+    Some(t) -> t.grace >= 0
+    None -> True
+  }
   and {
     d.fee >= 0,
     d.owed >= 0,
@@ -86,11 +91,10 @@ pub fn validate_mint(
       expect minted_name == name
       expect Some(_) = input_at(tx.inputs, seed)
       // The NFT lands in a job UTxO with a well formed starting datum.
-      expect [job_out] =
-        list.filter(
-          tx.outputs,
-          fn(o) { assets.quantity_of(o.value, own_policy, name) > 0 },
-        )
+      expect [job_out] = list.filter(
+        tx.outputs,
+        fn(o) { assets.quantity_of(o.value, own_policy, name) > 0 },
+      )
       expect is_script(job_out.address, own_policy)
       expect only_ada_and(job_out.value, own_policy, name)
       expect job_out.reference_script == None
@@ -127,11 +131,10 @@ fn own_of(tx: Transaction, own_ref: OutputReference) -> Own {
 /// The one output carrying this job's NFT. It must sit at the same address,
 /// hold only lovelace and the NFT, carry an inline datum and no script.
 fn continuation(tx: Transaction, own: Own) -> (Output, JobDatum) {
-  expect [out] =
-    list.filter(
-      tx.outputs,
-      fn(o) { assets.quantity_of(o.value, own.hash, own.name) > 0 },
-    )
+  expect [out] = list.filter(
+    tx.outputs,
+    fn(o) { assets.quantity_of(o.value, own.hash, own.name) > 0 },
+  )
   expect out.address == own.input.output.address
   expect only_ada_and(out.value, own.hash, own.name)
   expect out.reference_script == None
@@ -147,7 +150,12 @@ fn burned(tx: Transaction, own: Own) -> Bool {
 
 /// The owed cut reaches the treasury, tagged with this job's name. Below
 /// `treasury_min` it is forgiven rather than paid as dust.
-fn treasury_settled(params: Params, tx: Transaction, own: Own, owed: Int) -> Bool {
+fn treasury_settled(
+  params: Params,
+  tx: Transaction,
+  own: Own,
+  owed: Int,
+) -> Bool {
   owed < params.treasury_min || paid_to(tx.outputs, params.treasury, own.name) >= owed
 }
 
@@ -244,33 +252,37 @@ fn validate_run(
   tx: Transaction,
 ) -> Bool {
   let now = now(tx)
+  let until = upper(tx)
   let due = due_of(d.schedule)
 
-  // 1. The job is due.
+  // 1. The job is due, and "now" is no older than `run_window`.
   expect now >= due
+  expect until - now <= run_window
 
   // 2. Turns: before the grace window ends, only the operator on turn runs it.
-  let turn_ok =
-    when d.turns is {
-      None -> True
-      Some(turns) ->
-        if now >= due + turns.grace {
-          True
-        } else {
-          let roster = read_roster(tx, turns)
-          list.has(tx.extra_signatories, on_turn(roster, due))
+  let turn_ok = when d.turns is {
+    None -> True
+    Some(turns) ->
+      if now >= due + turns.grace {
+        True
+      } else {
+        // The run must land before the grace window ends.
+        let roster = read_roster(tx, turns)
+        and {
+          until <= due + turns.grace,
+          list.has(tx.extra_signatories, on_turn(roster, due)),
         }
-    }
+      }
+  }
   expect turn_ok
 
   // 3. Pay on proof: the target instance is spent, by its own script, with an
   //    allowed action, in this same transaction.
   let anchor = resolve_anchor(d.anchor, own.input.output_reference)
-  expect Some(target) =
-    list.find(
-      tx.inputs,
-      fn(i) { is_script(i.output.address, d.target_script) && matches(i, anchor) },
-    )
+  expect Some(target) = list.find(
+    tx.inputs,
+    fn(i) { is_script(i.output.address, d.target_script) && matches(i, anchor) },
+  )
   expect Some(action) = spend_redeemer(tx, target.output_reference)
   expect list.has(d.actions, constr_index(action))
 
@@ -279,20 +291,19 @@ fn validate_run(
 
   // 5. Where the anchor goes next. A `ByRef` anchor follows the target's
   //    continuation, which must reproduce the target's address and datum.
-  let next_anchor: Option<Anchor> =
-    when anchor is {
-      ByToken { .. } -> Some(anchor)
-      _ ->
-        when target_out is {
-          None -> None
-          Some(ix) -> {
-            expect Some(o) = list.at(tx.outputs, ix)
-            expect o.address == target.output.address
-            expect o.datum == target.output.datum
-            Some(Follow { out: ix })
-          }
+  let next_anchor: Option<Anchor> = when anchor is {
+    ByToken { .. } -> Some(anchor)
+    _ ->
+      when target_out is {
+        None -> None
+        Some(ix) -> {
+          expect Some(o) = list.at(tx.outputs, ix)
+          expect o.address == target.output.address
+          expect o.datum == target.output.datum
+          Some(Follow { out: ix })
         }
-    }
+      }
+  }
 
   // 6. Fee accounting. The operator takes `fee - cut`; the cut stays in the
   //    job as `owed` until it is swept.
@@ -301,11 +312,10 @@ fn validate_run(
   let left = own.lovelace - ( d.fee - cut )
   let budget_after = left - owed
 
-  let is_once =
-    when d.schedule is {
-      Once { .. } -> True
-      Recurring { .. } -> False
-    }
+  let is_once = when d.schedule is {
+    Once { .. } -> True
+    Recurring { .. } -> False
+  }
   let out_of_budget = budget_after < d.fee + params.reserve
 
   when next_anchor is {
@@ -323,7 +333,7 @@ fn validate_run(
               next_due: advance(next_due, interval, now),
               interval,
             },
-            owed: owed,
+            owed,
           },
           assets.lovelace_of(out.value) >= left,
         }
