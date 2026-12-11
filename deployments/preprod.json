@@ -1,0 +1,42 @@
+{
+  "network": "preprod",
+  "networkId": 0,
+  "params": {
+    "treasury": "addr_test1qr0ql5f3nyu8qhtkqzd80xdlr7znyxnkgzvynv6w3ldh4wlhvrcd3syj6wfudkgq4etfyzvers4kcawcxlytjm0g07ysd8flfg",
+    "cutBps": "1000",
+    "treasuryMin": "1000000",
+    "reserve": "2000000"
+  },
+  "job": {
+    "hash": "4f0a6e964aa5cd5b5832ec0645c3353915938e3970f5048edc2f8579",
+    "address": "addr_test1wp8s5m5kf2ju6k6cxtkqv3wrx5u3tyuw89c02pywmshc27g3s96uu"
+  },
+  "autoApply": {
+    "hash": "5c1c28d431a38df355dfa96a41ef270915b26a4170ad19ce00863c3f"
+  },
+  "roster": {
+    "policy": "f40d347074fefda98847fbc35213f4355d6d2be56805a2e87b745591",
+    "name": "73657474696e6773",
+    "address": "addr_test1wr6q6drswnl0m2vgglaux5sn7s646mftu45qtghg0d69tygl4ydza",
+    "admin": "de0fd1319938705d76009a7799bf1f85321a76409849b34e8fdb7abb",
+    "applyDelay": 120000,
+    "operators": [
+      "de0fd1319938705d76009a7799bf1f85321a76409849b34e8fdb7abb",
+      "ff211bd5942de1a3e810a025c1c66c613d4090b88d0d281951c6a24b"
+    ],
+    "turnLength": "120000",
+    "penalty": "5000000",
+    "ownerShare": "50"
+  },
+  "bonds": {
+    "hash": "cfea6ad7599deeb1e7e504bd5fc2fa99c6e317eeb44dfbedca88895b",
+    "address": "addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4",
+    "exitDelay": "600000",
+    "bondMin": "10000000"
+  },
+  "createdAt": "2026-12-11T21:31:42.937Z",
+  "txs": {
+    "registerAutoApply": "7d0baddc020cacd75ffc411da1678e13ffab851dd450170e48744d1b6bab6b91",
+    "launchRoster": "bf236e54861628d4cbfe108ba6c0e8b2b919612a31488ea18943dd9fc886e5ea"
+  }
+}
