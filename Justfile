@@ -28,6 +28,12 @@ test-off-chain:
     @echo '{{BOLD + CYAN}}▶ off-chain · testing · MeshJS{{NORMAL}}'
     @just -f off-chain/Justfile test
 
+# --- Operator bot ---
+# Runs the bot, or one of its commands: `just bot help`. Not part of build or
+# test: it runs until stopped.
+bot *args:
+    @just -f off-chain/Justfile bot {{args}}
+
 # --- Devnet (Yaci DevKit) ---
 test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'

@@ -33,3 +33,5 @@ blueprint/plutus.json
 on-chain/plutus.json
 # Vendored library build output
 off-chain/vendor/**/dist/
+# A local devnet's deployment changes with every devnet; preprod's is committed.
+deployments/devnet.json

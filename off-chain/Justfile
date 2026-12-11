@@ -25,3 +25,8 @@ test: _install
 
 clean:
     @rm -rf node_modules dist
+
+# The operator bot and its commands (`just bot help`). Reads the chain from
+# ../.env and the wallet from .env.local; see .env.example.
+bot *args: _install
+    @npm run --silent prestart >/dev/null && npx tsx src/cli.ts {{args}}
