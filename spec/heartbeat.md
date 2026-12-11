@@ -191,7 +191,8 @@ Its `publish` handler only accepts registering its stake credential.
 | Operator leaves just before a slash | `exit_delay` |
 | Close the roster through `auto_apply` | `auto_apply` refuses foreign burns |
 
-Each row has a unit test in `on-chain/lib/heartbeat/tests/`.
+Each row has a unit test in `on-chain/lib/heartbeat/tests/`. `on-chain/attacks.tsv`
+names them, and `just test` prints the table with each row's result.
 
 ## 10. Trust and limits
 

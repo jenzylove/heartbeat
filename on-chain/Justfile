@@ -5,8 +5,11 @@ build:
     @aiken build
     @cp -f plutus.json ../blueprint/plutus.json
 
+# Every check, then the attack table: each attack of spec/heartbeat.md
+# section 9 with the tests that refuse it (attacks.tsv).
 test:
-    @aiken check
+    @mkdir -p build && aiken check > build/check.json || (cat build/check.json; exit 1)
+    @sh scripts/attack-table.sh build/check.json attacks.tsv
 
 clean:
     @rm -rf build/

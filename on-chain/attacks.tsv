@@ -1,0 +1,25 @@
+# The attack table of spec/heartbeat.md section 9, with the unit tests that
+# prove each attack is refused. `just test` prints it from the test results.
+# Columns, tab separated: attack, tests (comma separated), what stops it.
+Cheap copy: run against a look-alike at another script	run_rejects_a_copy_at_another_script	the job checks target_script
+Run against another instance of the target	run_rejects_another_instance	the anchor must match
+Two jobs paid by one target move	run_two_jobs_one_target	one job per target move
+Run twice in one period	run_too_early	next_due moves past now
+A late run paid for every missed period	run_catch_up_must_skip_missed_periods	next_due jumps past now
+Operator takes more than the fee	run_operator_takes_too_much,run_cannot_change_the_fee	the budget drops by the fee only
+Treasury cut skipped	run_must_record_the_cut	the cut is owed until treasury_min
+One refund or treasury output counted for two jobs	run_two_closings_share_one_refund,run_final_untagged_treasury_does_not_count	outputs are tagged with the job name
+Budget runs dry and the job is stranded	run_low_budget_must_close	a run that leaves too little closes the job
+Stranger cancels a job	cancel_by_stranger	the owner credential
+Bot claims a little at a time to farm fees	partial_claim_must_take_all_that_vested,partial_claim_short_by_one	forwarder: the full vested amount
+Bot keeps the claimed money	payment_elsewhere_does_not_count,untagged_payment_does_not_count,tokens_moved_to_a_lookalike_do_not_count_as_kept	forwarder: everything to the tagged recipient
+Bot pays itself over the fee cap	final_claim_with_run_over_fee_cap	forwarder: the fee cap
+Off turn operator front runs	turns_others_wait_for_grace	the on turn signature inside grace
+Slash an operator who was on time	slash_inside_grace_is_refused,slash_wrong_operator	now at or after due plus grace, and the operator on turn
+Slash without the late run	slash_needs_the_job_run	the job is run in the same transaction
+Slash keeps the owner's share	slash_owner_share_is_paid	the tagged owner payment
+Slash takes more than the penalty	slash_takes_no_more_than_the_penalty	the continuation keeps the rest
+Slash twice for one late turn	slash_twice_for_one_turn	one slash per job_ref
+Operator leaves just before a slash	exit_too_soon,withdraw_before_delay	exit_delay
+Someone else moves an operator's bond	exit_needs_the_operator	the operator's signature
+Close the roster through auto_apply	burning_a_settings_nft_is_refused	auto_apply refuses foreign burns
