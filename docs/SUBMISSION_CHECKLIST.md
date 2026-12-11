@@ -5,7 +5,7 @@ An item that exists in code but has not been checked live says so.
 
 - [x] 1a. First commit is the untouched cardano-init project (e956068)
 - [x] 1b. The product uses ContractsLibrary: Aiken modules as a dependency, the vesting, DAO and settings validators unchanged, the MeshJS builders vendored in `off-chain/vendor/`
-- [ ] 2. `just build` and `just test` pass, including the devnet end to end test and our own validator tests (pass locally; tick after the final clean clone run)
+- [x] 2. `just build` and `just test` pass, including the devnet end to end test and our own validator tests (clean clone of 181ca55, Dec 11: 183 Aiken checks, 24 of 24 attacks refused, 20 of 20 off-chain and devnet tests)
 - [ ] 3. Validators on preprod, with script addresses and policy IDs in the README (waiting on the preprod deployment)
 - [ ] 4. Frontend runs on preprod with one command (`just frontend`), with `.env.example` and the judge's own Blockfrost, Koios or Demeter key (runs on the devnet; preprod needs the deployment)
 - [x] 5. Pitch showing profitability: `docs/pitch.pdf` (source `docs/PITCH.md`)
