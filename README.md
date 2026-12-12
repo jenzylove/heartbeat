@@ -1,5 +1,7 @@
 # Heartbeat
 
+[![CI](https://github.com/jenzylove/heartbeat/actions/workflows/ci.yml/badge.svg)](https://github.com/jenzylove/heartbeat/actions/workflows/ci.yml)
+
 **Your contracts, on time, without servers.**
 
 Cardano contracts cannot act on their own. Every vesting payout, DAO stage
@@ -50,6 +52,14 @@ steps), **My jobs** (top up, cancel), **Network** (open jobs, runs, lateness,
 grouped runs and their cost per job, operators, bonds, slashes) and the
 **Cheat test** (try to keep the money or run early, and see the refusal). See
 [`frontend/README.md`](frontend/README.md).
+
+A Heartbeat operator runs around the clock on preprod, built from this
+repository's [`Dockerfile`](Dockerfile): it compiles the validators with the
+pinned Aiken and runs `just bot`, checking for due jobs every 20 seconds. Its
+address is
+[`addr_test1qqjzy0fg…28hf3q`](https://preprod.cardanoscan.io/address/addr_test1qqjzy0fgmmd293gzdhsd66awqhtkle9skdzs4hd8ymad03qqhn4nxma5uu6gpyl4mmmp4phpezendaz88ah264vx7aks28hf3q),
+so every run it makes, and every fee it earns, is on the explorer. It runs open
+jobs; it is not on the roster, so it never takes a turn.
 
 Run a bot of your own:
 
@@ -154,6 +164,9 @@ heartbeat/
 
 Needs [Aiken](https://aiken-lang.org) v1.1.24, [just](https://just.systems),
 Node 22 and, for the devnet tests, `npm install -g @bloxbean/yaci-devkit`.
+The three Tx3 devnet tests also need [Dolos](https://github.com/txpipe/dolos)
+1.6.6 (the Tx3 toolchain's, or `DOLOS_BIN`); without it they skip. CI installs
+both and fails on any skipped devnet test.
 
 ```bash
 just build      # validators, blueprint, off-chain library, app
@@ -165,6 +178,31 @@ just clean
 
 The network is preprod (`CARDANO_NETWORK` in `.env`). A local devnet takes
 over when `INDEXER_URL` is set (`just -f devnet/Justfile dev`).
+
+## Developer feedback
+
+What we hit with the official tools, for the teams that build them.
+
+- **Dolos refuses a withdraw zero script given as a witness.** Dolos 1.6.6,
+  as the Tx3 TRP server, checks a transaction before submitting it with
+  pallas-validate. On Conway, `check_needed_scripts` counts the scripts of
+  spent inputs and mints, not of withdrawals, so a vesting claim through our
+  forwarder (a withdraw zero script) is refused as "an unnecessary Plutus V2
+  script", though the script is V3. The Yaci node accepts the same
+  transaction. Workaround: give withdrawal scripts as reference inputs, which
+  that check leaves out. Close to pallas
+  [#750](https://github.com/txpipe/pallas/issues/750) (redeemers) and
+  [#890](https://github.com/txpipe/pallas/issues/890) (Babbage). Details in
+  [`docs/spikes/tx3.md`](docs/spikes/tx3.md).
+- **Dolos devnet on a host without IPv6.** It listens on `[::]` by default
+  and fails to start; `off-chain/templates/heartbeat/dolos-devnet` binds
+  127.0.0.1.
+- **Line endings change a Tx3 template's hash.** A job names its template by
+  the file's hash, so a Windows checkout with `core.autocrlf` breaks it.
+  [`.gitattributes`](.gitattributes) pins LF.
+- **`just frontend` on a fresh clone.** The scaffold's off-chain package
+  bundles a null blueprint when the validators have not been built yet, and
+  the app then has no scripts. Our `frontend/Justfile` builds them first.
 
 ## Built with
 
