@@ -105,14 +105,17 @@ bond minimum 10 ADA.
 
 Operator A's 30 ADA bond: [2455de2e8d…](https://preprod.cardanoscan.io/transaction/2455de2e8dd7c538f878513b5b9fc4a42424132f0716148cfbde10b676c00257).
 
-| Test | Preprod transactions |
-| ---- | -------------------- |
-| A3 | to be run |
-| A4 cheat test refused | to be run |
-| A5 | to be run |
-| A6 | to be run |
-| A7 | to be run |
-| A8 | to be run |
+`just bot showcase` on preprod, finished 2026-12-12 21:10 UTC, every test passed
+(`deployments/preprod-showcase.json`):
+
+| Test | Result | Preprod transactions |
+| ---- | ------ | -------------------- |
+| A3 three releases, no signature | pass | [fbf89f4739…](https://preprod.cardanoscan.io/transaction/fbf89f4739ff4f03d9fc49998d88dc77b89212bfc54ef3b31b9b153862dbeb73), [7486a571a5…](https://preprod.cardanoscan.io/transaction/7486a571a569e4514e7cc9626681ac1f570267dce10cb5920bc609d228bb1b4d), [94ffdfd7c6…](https://preprod.cardanoscan.io/transaction/94ffdfd7c6d387c905383c529d743f7d19ad802568b4eec5a585044825c1f260) |
+| A4 cheat test refused | to be run in the app with Lace | |
+| A5 grouped run | pass, 5 jobs in one transaction, 0.260 ADA network fee a job (0.527 alone) | [b42d045f20…](https://preprod.cardanoscan.io/transaction/b42d045f20340c70a685436b29cde89c5aaf037bfe2eb6366cbfdc21006fdb57) |
+| A6 DAO accepted, frozen, ended | pass | [6a4517de58…](https://preprod.cardanoscan.io/transaction/6a4517de58cb8a1fc7b87087e1321d42a3f5f692f50e78d9b3ed1966a91260fc), [af1947c138…](https://preprod.cardanoscan.io/transaction/af1947c138532f066b35351966876752860d9b1c4f00ba1b2408432d8360eb7f), [c80617eae9…](https://preprod.cardanoscan.io/transaction/c80617eae9a0727bafcac2a0af9dd02de7572b98ec25d722405430143b3a8cde) |
+| A7 settings applied after delay | pass | [1ccd5f13b0…](https://preprod.cardanoscan.io/transaction/1ccd5f13b0c78c33ed150b538569eee078396b71c5266ae61d7f638cce8475f5) |
+| A8 late operator slashed | pass, B's bond 20 to 15 ADA | [f242e721ef…](https://preprod.cardanoscan.io/transaction/f242e721efd17dffb94389596eeca17dcfe8d1ec059355dee477375a3dedd7ca) |
 
 ### Deploy it yourself
 
