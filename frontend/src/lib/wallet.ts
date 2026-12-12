@@ -93,11 +93,17 @@ export async function connectCip30(id: string, chain: Chain): Promise<Wallet> {
       }),
     ]);
   } catch (err) {
-    throw new WalletProblem(
-      err instanceof Error && err.message === "timeout"
-        ? `${label} did not answer. Open it from the browser toolbar, unlock it, approve this site, then connect again.`
-        : "The wallet did not connect.",
-    );
+    // The wallet's own answer stays in the console for whoever debugs it;
+    // the screen gets a plain next step (CIP-30 APIError codes).
+    console.warn("[wallet] enable() refused", err);
+    const code = (err as { code?: number } | null)?.code;
+    const name = label.charAt(0).toUpperCase() + label.slice(1);
+    let plain = `${name} did not connect. Open it from the browser toolbar, make sure it is unlocked and on Preprod, then connect again.`;
+    if (err instanceof Error && err.message === "timeout")
+      plain = `${name} did not answer. Open it from the browser toolbar, unlock it, approve this site, then connect again.`;
+    else if (code === -3) plain = `${name} refused this site. Approve it in ${name}, or remove it from ${name}'s connected sites and connect again.`;
+    else if (code === -4) plain = `${name} changed account while connecting. Connect again.`;
+    throw new WalletProblem(plain);
   } finally {
     clearTimeout(timer);
   }
