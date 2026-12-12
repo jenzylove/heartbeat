@@ -63,6 +63,15 @@ jobs:
           npm install -g @bloxbean/yaci-devkit
           v=$(npm list -g @bloxbean/yaci-devkit --json | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).dependencies["@bloxbean/yaci-devkit"].version')
           echo "version=$v" >> "$GITHUB_OUTPUT"
+      # Dolos is the Tx3 TRP server the Tx3 devnet tests start; without it
+      # those three tests skip.
+      - name: Install Dolos (Tx3 TRP)
+        run: |
+          curl -fsSL -o /tmp/dolos.tgz https://github.com/txpipe/dolos/releases/download/v1.6.6/dolos-x86_64-unknown-linux-gnu.tar.gz
+          echo "a0f303a17fab7959782e7dd0563c334139764d596a65ffd83634d48848c02d4f  /tmp/dolos.tgz" | sha256sum -c -
+          mkdir -p "$HOME/.tx3/stable/bin"
+          tar -xzf /tmp/dolos.tgz -C "$HOME/.tx3/stable/bin" --strip-components=1 dolos-x86_64-unknown-linux-gnu/dolos
+          "$HOME/.tx3/stable/bin/dolos" --version
       - name: Cache yaci-cli downloads
         uses: actions/cache@v4
         with:
@@ -75,7 +84,10 @@ jobs:
           CARDANO_INIT_REQUIRE_DEVNET: "1"
         run: |
           just build
-          just test
+          just test 2>&1 | tee /tmp/test.log
+          if grep -E "Tests .*skipped" /tmp/test.log | tail -1 | grep -q skipped; then
+            echo "Some devnet tests skipped"; exit 1
+          fi
       - name: Keep the devnet log
         if: always()
         uses: actions/upload-artifact@v4
