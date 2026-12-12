@@ -1,0 +1,87 @@
+# Every push to main runs the same `just build` and `just test` a judge runs.
+# The devnet job sets CARDANO_INIT_REQUIRE_DEVNET=1 (the same switch
+# cardano-init's own devnet smoke uses), so a green run proves the Yaci devnet
+# came up and every off-chain devnet test ran, never a silent skip.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: On-chain checks, attack table, off-chain unit, frontend typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: extractions/setup-just@v4
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build
+        run: just build
+      - name: On-chain checks and attack table
+        run: just test-on-chain
+      - name: Off-chain unit tests
+        run: just test-off-chain
+      - name: Frontend typecheck
+        run: just test-frontend
+
+  devnet:
+    name: just test, with the Yaci devnet end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: extractions/setup-just@v4
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install yaci-devkit
+        id: yaci
+        run: |
+          npm install -g @bloxbean/yaci-devkit
+          v=$(npm list -g @bloxbean/yaci-devkit --json | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).dependencies["@bloxbean/yaci-devkit"].version')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Cache yaci-cli downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.yaci-cli/cardano-node
+            ~/.yaci-cli/components
+          key: yaci-downloads-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.yaci.outputs.version }}
+      - name: just build and just test
+        env:
+          CARDANO_INIT_REQUIRE_DEVNET: "1"
+        run: |
+          just build
+          just test
+      - name: Keep the devnet log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devnet-log
+          include-hidden-files: true
+          path: devnet/.yaci-devnet.log
+          if-no-files-found: ignore
+          retention-days: 14
