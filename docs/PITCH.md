@@ -39,16 +39,16 @@ without signing again and without anyone running a server.
 
 ## Unit economics, measured
 
-Network fees read from real runs of `just bot showcase` on the local
-devnet (preprod transactions replace these once deployed):
+Network fees read from the preprod run of `just bot showcase` on
+Dec 12 2026 (transactions in the README):
 
 | Run | Network fee |
 | --- | ----------- |
-| One vesting claim alone | 0.510 ADA |
-| Vesting claims grouped 5 to a transaction | 0.257 ADA a claim |
-| Settings apply | 0.381 ADA |
-| DAO stage change | 0.426 ADA |
-| Late run that also slashes a bond | 0.603 ADA |
+| One vesting claim alone | 0.527 ADA |
+| Vesting claims grouped 5 to a transaction | 0.260 ADA a claim |
+| Settings apply | 0.382 ADA |
+| DAO stage change | 0.420 to 0.429 ADA |
+| Late run that also slashes a bond | 0.607 ADA |
 
 Grouping halves the cost of a vesting claim. That gap is the operator's
 margin: an operator who groups earns more on the same fee than one who does
@@ -56,8 +56,8 @@ not.
 
 **Example** (illustration, not a forecast): a fee of 0.5 ADA a claim.
 
-- The operator keeps 0.45 ADA and pays 0.257 ADA in a grouped run:
-  **0.193 ADA profit a claim**.
+- The operator keeps 0.45 ADA and pays 0.260 ADA in a grouped run:
+  **0.190 ADA profit a claim**.
 - The treasury gets 0.05 ADA a claim.
 - A token team paying 1,000 holders monthly for a year runs 12,000 claims:
   6,000 ADA in fees, 600 ADA to the treasury, about 2,300 ADA profit shared
