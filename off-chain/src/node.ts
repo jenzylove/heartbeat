@@ -73,6 +73,31 @@ export class KoiosChain extends KoiosProvider {
     return res.json();
   }
 
+  /**
+   * Koios's public submit relay sometimes cannot reach its own node and
+   * answers 400 with TxSubmitConnectionError: the transaction never got to a
+   * ledger. Sending the same bytes again is safe (the same transaction can
+   * land at most once), so retry a few times before giving up.
+   */
+  override async submitTx(tx: string): Promise<string> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await super.submitTx(tx);
+      } catch (error) {
+        const text = (() => {
+          try {
+            return typeof error === "string" ? error : JSON.stringify(error) + String(error);
+          } catch {
+            return String(error);
+          }
+        })();
+        const relayDown = /TxSubmitConnectionError|ECONNRESET|ETIMEDOUT|fetch failed|\b50[234]\b/.test(text);
+        if (!relayDown || attempt >= 6) throw error;
+        await new Promise((r) => setTimeout(r, 3_000 * attempt));
+      }
+    }
+  }
+
   async get(path: string): Promise<any> {
     if (path === "blocks/latest") {
       const [tip] = (await this.call("tip")) as { block_time: number; abs_slot: number; block_height: number }[];
