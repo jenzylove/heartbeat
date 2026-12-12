@@ -14,15 +14,15 @@ Deadline: Dec 13, 18:00 UTC. Each phase is one commit, pushed when its check pas
 | 7 | Frontend | Lace, Demeter, `just frontend`, all screens | Every path clicked through on preprod | Dec 13 AM |
 | 8 | Proof and submit | Threat model, review, README, pitch PDF | Acceptance tests A1 to A10 pass; final commit SHA recorded | Dec 13, before 18:00 |
 
-## Status (Dec 11, evening UTC)
+## Status (Dec 12, evening UTC)
 
 | # | Status |
 |---|---|
 | 0 to 4 | Done and pushed |
-| 5 | Waiting: a funded preprod wallet, and a route to preprod (this build machine cannot reach Koios). `just bot deploy` and `just bot showcase` are ready; the showcase passes on the devnet |
-| 6 | Done on the devnet; the live preprod slash is part of `just bot showcase` |
-| 7 | Done and pushed; every transaction checked headless on the devnet. The preprod click through comes with Phase 5 |
-| 8 | Threat model, internal review (two holes found and fixed), README, pitch PDF and checklist written. Final SHA after the preprod run |
+| 5 | Validators live on preprod since Dec 11 21:31 UTC (`deployments/preprod.json`, 3ac3fe7); `just bot showcase` passed A3, A5, A6, A7 and A8 on preprod on Dec 12 (c813bb5, transactions in the README). The always on bot host is the owner's choice |
+| 6 | Done; live preprod slash in the showcase (B's bond 20 to 15 ADA) |
+| 7 | Done and pushed; every transaction checked headless on the devnet. The preprod click through with Lace, and the A4 cheat test, are the owner's |
+| 8 | Threat model, internal review, README with preprod tables, pitch PDF with preprod fees, checklist. Last commit of the preprod work: 25ce6ce |
 
 ## Spikes (Phase 1)
 
