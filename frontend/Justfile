@@ -5,9 +5,12 @@
 # or, on preprod, the judge's own key from .env.local (see .env.example), and
 # the deployment from ../deployments/<network>.json.
 
-# The app imports the off-chain package, so build it first when it is missing.
+# The app imports the off-chain package, which carries the validators from
+# ../blueprint/plutus.json. On a fresh clone, build the validators first, then
+# the package; rebuild the package whenever the blueprint is newer than it.
 _install:
-    @if [ ! -d ../off-chain/dist ]; then just -f ../off-chain/Justfile build; fi
+    @if [ ! -f ../blueprint/plutus.json ]; then just -f ../on-chain/Justfile build; fi
+    @if [ ! -d ../off-chain/dist ] || [ ../blueprint/plutus.json -nt ../off-chain/dist ]; then just -f ../off-chain/Justfile build && touch ../off-chain/dist; fi
     @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
 
 # Typecheck and bundle into dist/.
