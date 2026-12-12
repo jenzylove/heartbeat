@@ -42,7 +42,7 @@ Every rule, and the attack each one stops, is in
 ## Try it
 
 ```bash
-cp frontend/.env.example frontend/.env.local   # a Blockfrost, Demeter or Koios key, or none
+cp frontend/.env.example frontend/.env.local   # a Demeter or Blockfrost preprod key
 just frontend                                  # http://localhost:5173, connect Lace
 ```
 

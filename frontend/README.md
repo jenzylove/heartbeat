@@ -9,13 +9,15 @@ every rule.
 ## Start it
 
 ```bash
-cp frontend/.env.example frontend/.env.local   # add one key, or none for Koios
+cp frontend/.env.example frontend/.env.local   # add a Demeter or Blockfrost preprod key
 just frontend                                  # http://localhost:5173
 ```
 
-On preprod it talks to Blockfrost, Demeter or Koios, whichever key
-`.env.local` holds (Koios's public tier needs none, but then the network
-page shows open jobs without their run history). When the root `.env` has
+On preprod it talks to Demeter or Blockfrost, whichever key `.env.local`
+holds. Koios is supported too, but as of Dec 13 2026 its public tier sends
+the CORS header only on preflight requests, so a browser refuses its answers
+(the bot, which runs in Node, is not affected); use Koios in the app only
+with a token if that changes. When the root `.env` has
 `INDEXER_URL` set by a running Yaci devnet, the app talks to the devnet
 instead, through the dev server, and offers a throwaway test wallet funded
 from the devnet faucet.
