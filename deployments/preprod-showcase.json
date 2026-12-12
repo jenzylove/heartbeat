@@ -1,0 +1,85 @@
+{
+  "network": "preprod",
+  "startedAt": "2026-12-12T20:43:14.985Z",
+  "A3": {
+    "job": "9e46f037bbae263b2e8235f816989a79ce3815978bcd332f00b7515cffc3f647",
+    "created": "3db23f5b227623e74c72931522c3f39ec9e0692e35148ebb387fb69cf80b79d8"
+  },
+  "A5": {
+    "jobs": [
+      "173877a9a841fead8a34f2e15748dd4512552ae4e8563fca8105c29395f37df0",
+      "e1a931741c84a89d235a86b6f96e3645bb2b2f11d1df27dee1a2964ef840fe6b",
+      "22e2ced887e72f6298d28e70f8234c3258a5285b29e3691a61bf79c549e413f1",
+      "b84ca782c686eefd55be02e5ba9a3225f32dd11fa5a86460484708aa25e10d53",
+      "df55408ef9a83da2cc69c4e1eca974b744fcb47df9c9d9de3403977bc3a7ba21"
+    ]
+  },
+  "A8": {
+    "job": "6969b444266736a48f583eedbe40a3f184c26bf2b64490e080a808fc68cd03c4",
+    "due": 1797108605000,
+    "created": "46de39b6a5e6c120ee53079e714022ddefca99e4f65342791b1aad3eef30530b"
+  },
+  "A7": {
+    "policy": "356aeee7ff9161267e46de2ac0165f686d1506b4636848065f63e549",
+    "job": "411b5b3657cab08efc19f6f349cb17cc1072df80e4b10b2af6cb92c451ac1ef2",
+    "address": "addr_test1wq6k4mh8l7gkzfn7gm0z4sqkta5x69gxk33ksjqxta372jghxxa4z",
+    "token": "73657474696e6773"
+  },
+  "A6": {
+    "policy": "f1decc58c820d00a03dda785fb472db0a8c9e26084f5df5c225d1af8",
+    "proposal": "b3aef871785982871f70823d0dcab1b31502e32f5a6b8bdc541cf87dd674c681",
+    "jobs": [
+      {
+        "step": "acceptDraft",
+        "name": "028070ff251ce67def8c35b820bfc5f36d26aed760e8994a55b66d9fd8ca394c"
+      },
+      {
+        "step": "endVotingStage",
+        "name": "9a19de617408c7411bc232fc496b8eb1867594663936c9eacc4c69cd4d03fe12"
+      },
+      {
+        "step": "endProposal",
+        "name": "d6568e523fdeeac507cd6a3e7caa0b6df7eba07aad1365c41cc42f919b788a75"
+      }
+    ]
+  },
+  "results": {
+    "A3": {
+      "runs": [
+        "fbf89f4739ff4f03d9fc49998d88dc77b89212bfc54ef3b31b9b153862dbeb73",
+        "7486a571a569e4514e7cc9626681ac1f570267dce10cb5920bc609d228bb1b4d",
+        "94ffdfd7c6d387c905383c529d743f7d19ad802568b4eec5a585044825c1f260"
+      ],
+      "pass": true
+    },
+    "A5": {
+      "tx": "b42d045f20340c70a685436b29cde89c5aaf037bfe2eb6366cbfdc21006fdb57",
+      "jobs": 5,
+      "feePerJob": "259650",
+      "singleRunFee": "527445",
+      "pass": true
+    },
+    "A6": {
+      "runs": [
+        "6a4517de58cb8a1fc7b87087e1321d42a3f5f692f50e78d9b3ed1966a91260fc",
+        "af1947c138532f066b35351966876752860d9b1c4f00ba1b2408432d8360eb7f",
+        "c80617eae9a0727bafcac2a0af9dd02de7572b98ec25d722405430143b3a8cde"
+      ],
+      "pass": true
+    },
+    "A7": {
+      "runs": [
+        "1ccd5f13b0c78c33ed150b538569eee078396b71c5266ae61d7f638cce8475f5"
+      ],
+      "pass": true
+    },
+    "A8": {
+      "tx": "f242e721efd17dffb94389596eeca17dcfe8d1ec059355dee477375a3dedd7ca",
+      "bond": "47501ef14a457cdb0433497e364778986189d14c9da42b49b0702639371d0551#2",
+      "bBondBefore": "20000000",
+      "bBondAfter": "15000000",
+      "pass": true
+    }
+  },
+  "finishedAt": "2026-12-12T21:10:16.428Z"
+}
