@@ -147,13 +147,15 @@ export async function showcase(ctx: ShowcaseCtx, d: Deployment) {
     throw new Error("unreachable");
   };
 
-  // A3: A pays itself 3 times, 2 minutes apart. On preprod the fixtures below
-  // take about five minutes to set up before the bot starts, so the releases
-  // begin after that and after the A5 group: otherwise the first claim takes
-  // several releases at once, and joins the A5 group as its fifth job.
+  // A3: A pays itself at least 3 times, 2 minutes apart. On preprod the
+  // fixtures below take five to eight minutes to set up before the bot
+  // starts, so the releases begin after that and after the A5 group (else the
+  // first claim joins the A5 group as its fifth job). A busy bot on preprod
+  // can still claim two releases in one run, so there are five there.
   const now = onGrid(builder, await ctx.chainTime(), 0);
   const payMeStart = devnet ? now : onGrid(builder, now + 540_000, 0);
-  const payMe = await vestingJob({ recipient: a.address, total: 9n * ADA, startTime: payMeStart, releases: 3, interval: 120_000 });
+  const payMeReleases = devnet ? 3 : 5;
+  const payMe = await vestingJob({ recipient: a.address, total: BigInt(3 * payMeReleases) * ADA, startTime: payMeStart, releases: payMeReleases, interval: 120_000 });
   say(`A3 pay me job ${payMe.name.slice(0, 16)} in ${payMe.txHash}`);
   record.A3 = { job: payMe.name, created: payMe.txHash };
 
