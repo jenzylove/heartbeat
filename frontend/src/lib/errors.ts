@@ -85,6 +85,12 @@ export function plainError(err: unknown, providerName = "The provider"): string 
   }
   // Mesh's providers throw their HTTP failures as JSON text.
   if (typeof err === "string") return `${providerName} didn't answer. Try again in a minute.`;
-  if (looksLikeNetwork(err)) return `${providerName} didn't answer. Try again in a minute.`;
+  if (looksLikeNetwork(err)) {
+    // Koios's public tier sends no CORS header on its answers, so a browser
+    // sees every call fail; retrying will not help, a key will.
+    if (providerName === "Koios")
+      return "Koios is not answering this browser. Add a Demeter or Blockfrost preprod key to frontend/.env.local and restart the app.";
+    return `${providerName} didn't answer. Try again in a minute.`;
+  }
   return "Something went wrong. Try again.";
 }
