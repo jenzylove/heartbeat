@@ -205,7 +205,7 @@ function WalletButton() {
               {wallets.length === 0 && chain?.name !== "devnet" ? (
                 <p className="muted small">No Cardano wallet in this browser. Install Lace, set it to Preprod, then reload.</p>
               ) : null}
-              {app.connecting ? <p className="small">Connecting…</p> : null}
+              {app.connecting ? <p className="small">Waiting for your wallet. If nothing opens, click its icon in the browser toolbar to unlock it and approve.</p> : null}
               {app.walletError ? <p className="field__error">{app.walletError}</p> : null}
             </div>
           )}

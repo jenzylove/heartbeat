@@ -80,10 +80,26 @@ export async function connectCip30(id: string, chain: Chain): Promise<Wallet> {
   const entry = cardano()[id];
   if (!entry) throw new WalletProblem("That wallet is not installed in this browser.");
   let api: Cip30Api;
+  // A wallet waits for its own approval window, which can open behind the
+  // browser or not at all while the wallet is locked. Give up after a minute
+  // with a plain next step, rather than waiting forever.
+  const label = (entry.name ?? id).trim() || "your wallet";
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    api = await entry.enable();
-  } catch {
-    throw new WalletProblem("The wallet did not connect.");
+    api = await Promise.race([
+      entry.enable(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), 60_000);
+      }),
+    ]);
+  } catch (err) {
+    throw new WalletProblem(
+      err instanceof Error && err.message === "timeout"
+        ? `${label} did not answer. Open it from the browser toolbar, unlock it, approve this site, then connect again.`
+        : "The wallet did not connect.",
+    );
+  } finally {
+    clearTimeout(timer);
   }
   let networkId: number;
   try {
