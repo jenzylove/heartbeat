@@ -1,0 +1,8 @@
+# LF everywhere, on every OS. A job names its Tx3 template by the blake2b-256
+# hash of the file, so a checkout that turns main.tx3 into CRLF (Windows with
+# core.autocrlf) changes the hash, and the bot refuses to run. Shell scripts
+# and Justfiles break on CRLF too.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
