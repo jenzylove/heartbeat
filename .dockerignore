@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/.env.local
+off-chain/.env
+on-chain/build
+devnet/logs
+devnet/.yaci-devnet.log
+.git
