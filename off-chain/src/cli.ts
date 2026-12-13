@@ -40,7 +40,9 @@ import { onGrid } from "./job.js";
 import { type ChainProvider, connectFromEnv, type HeartbeatEnv, loadEnv } from "./node.js";
 import { DEFAULT_JOB_PARAMS, Heartbeat, scriptHash } from "./scripts.js";
 import { showcase } from "./showcase.js";
+import { TEMPLATES } from "./templates.js";
 import { mnemonicOperator } from "./tx3.js";
+import { createVestingJobParts } from "./vesting.js";
 
 const ADA = 1_000_000n;
 const ada = (l: bigint) => `${(Number(l) / 1e6).toFixed(2)} ADA`;
@@ -274,6 +276,49 @@ async function cmdDeploy(ctx: Ctx, args: string[]) {
   say(`Jobs live at ${d.job.address}; bonds at ${d.bonds.address}.`);
 }
 
+/**
+ * `vesting <releases> <minutes> <ADA each> [fee ADA]`: a vesting job from this
+ * wallet that pays this wallet, run by any bot. Used for the always open demo
+ * job the app shows to visitors who have no wallet.
+ */
+async function cmdVesting(ctx: Ctx, args: string[]) {
+  const d = readDeployment(ctx);
+  const hb = heartbeatOf(d);
+  const releases = Number(args[0]);
+  const minutes = Number(args[1]);
+  const each = Number(args[2]);
+  const fee = BigInt(Math.round(Number(args[3] ?? "1") * 1e6));
+  if (!(releases >= 1 && minutes >= 2 && each >= 1)) fail("Usage: vesting <releases> <minutes between> <ADA each> [fee ADA]");
+  const interval = minutes * 60_000;
+  const start = await ctx.chainTime();
+  const seeds = (await ctx.wallet.getUtxos()).filter((u) => u.output.amount.length === 1);
+  const seed = seeds.sort((x, y) => (total([y]) > total([x]) ? 1 : -1))[0] ?? fail("This wallet has no plain ADA output to start from.");
+  for (const register of [true, false]) {
+    const created = createVestingJobParts(hb, {
+      seed,
+      owner: { keyHash: ctx.keyHash, address: ctx.address },
+      recipient: ctx.address,
+      vesting: [{ policyId: "", assetName: "", total: BigInt(Math.round(each * 1e6)) * BigInt(releases) }],
+      startTime: start,
+      endTime: start + releases * interval,
+      interval,
+      fee,
+      budget: BigInt(releases) * fee + hb.params.reserve,
+      register,
+      template: TEMPLATES.heartbeat.hash,
+      turns: null,
+    });
+    try {
+      const tx = await ctx.submit(created.parts.flat() as PartEntry[]);
+      say(`Created vesting job ${created.name} in ${tx}: ${releases} releases of ${each} ADA, every ${minutes} min, fee ${ada(fee)}.`);
+      return;
+    } catch (err) {
+      if (!register) throw err;
+      // The forwarder's credential is registered already: build again without.
+    }
+  }
+}
+
 async function cmdBond(ctx: Ctx, args: string[]) {
   const d = readDeployment(ctx);
   const hb = heartbeatOf(d);
@@ -338,6 +383,8 @@ const HELP = `Usage: just bot [command]
                    [--operators k1,k2] [--treasury addr] [--turn-length ms]
                    [--penalty ADA] [--owner-share %] [--apply-delay ms]
                    [--exit-delay ms] [--bond-min ADA] [--force]
+  vesting <n> <min> <ADA> [fee]
+                   a vesting job paying this wallet: n releases, every min
   bond lock [ADA]  lock a bond under the deployment's roster
   bond show        this operator's bond and the jobs it accepted
   bond accept <id> accept turns jobs: only these can ever cost the bond
@@ -352,11 +399,12 @@ Settings: off-chain/.env.local (see off-chain/.env.example).`;
 async function main() {
   const [command = "run", ...args] = process.argv.slice(2);
   if (command === "help" || command === "--help" || command === "-h") return say(HELP);
-  const known = ["run", "once", "status", "deploy", "bond", "showcase"];
+  const known = ["run", "once", "status", "deploy", "bond", "showcase", "vesting"];
   if (!known.includes(command)) fail(`Unknown command "${command}".\n\n${HELP}`);
   const ctx = await connect();
   if (command === "run" || command === "once") return cmdRun(ctx, command === "once");
   if (command === "status") return cmdStatus(ctx);
+  if (command === "vesting") return cmdVesting(ctx, args);
   if (command === "deploy") return cmdDeploy(ctx, args);
   if (command === "showcase") {
     const d = readDeployment(ctx);
