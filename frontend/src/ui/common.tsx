@@ -67,6 +67,15 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "bad" | "g
   return (
     <p className={`notice notice--${tone}`} role={tone === "bad" ? "alert" : "status"}>
       {children}
+      {typeof children === "string" && children.startsWith("Your wallet is empty") && (
+        <>
+          {" "}
+          <a href="https://docs.cardano.org/cardano-testnets/tools/faucet" target="_blank" rel="noreferrer">
+            Get free test ADA from the Cardano faucet
+          </a>
+          , pick Preprod, paste your address, and come back in a minute.
+        </>
+      )}
     </p>
   );
 }

@@ -280,3 +280,7 @@ What we hit with the official tools, for the teams that build them.
   protocol and the library's `.tx3` files
 - Aiken, MeshJS, Yaci DevKit, Lace, and Blockfrost, Demeter or Koios as the
   provider
+
+## License
+
+MIT, see [LICENSE](LICENSE). Clone it, run your own bot, or build on the off chain library.
