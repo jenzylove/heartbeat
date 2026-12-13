@@ -19,6 +19,8 @@ function preprodProvider(): ProviderChoice {
   const demeter = clean(env.VITE_DEMETER_API_KEY);
   const koiosToken = clean(env.VITE_KOIOS_TOKEN);
   const pick = clean(env.VITE_PROVIDER).toLowerCase();
+  // The hosted app: chain reads go through its own relay, so no key is in the page.
+  if (pick === "relay") return { kind: "relay", url: `${window.location.origin}/api/chain` };
   if (pick === "koios") return { kind: "koios", token: koiosToken || undefined };
   if (pick === "demeter" && demeter) return { kind: "demeter", key: demeter };
   if (pick === "blockfrost" && projectId) return { kind: "blockfrost", projectId };

@@ -16,6 +16,8 @@ export type ProviderChoice =
   | { kind: "yaci"; url: string; adminUrl?: string }
   | { kind: "blockfrost"; projectId: string }
   | { kind: "demeter"; key: string }
+  /** The hosted app's relay: a Blockfrost style API that holds the key on the server. */
+  | { kind: "relay"; url: string }
   | { kind: "koios"; token?: string };
 
 export type ChainProvider = BlockfrostProvider | YaciProvider | KoiosProvider;
@@ -54,6 +56,8 @@ function createProvider(p: ProviderChoice): { provider: ChainProvider; name: str
       return { provider: new BlockfrostProvider(p.projectId), name: "Blockfrost" };
     case "demeter":
       return { provider: new BlockfrostProvider(demeterUrl(p.key)), name: "Demeter" };
+    case "relay":
+      return { provider: new BlockfrostProvider(p.url), name: "The chain relay" };
     case "koios":
       return {
         // Without a token Koios's public tier answers; no Authorization header then.
