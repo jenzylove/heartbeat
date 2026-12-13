@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/inter-tight": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@fontsource/unbounded": "^5.3.1",
     "@meshsdk/core": "2.0.1",
     "heartbeat-off-chain": "file:../off-chain",
     "react": "^19.0.0",
