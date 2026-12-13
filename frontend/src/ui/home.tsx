@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { JobMonitor } from "./monitor";
 import { Orb } from "./orb";
+import { JobMonitor } from "./monitor";
 import { useApp } from "./state";
 
 const EXPLORER = "https://preprod.cardanoscan.io/transaction/";
@@ -138,83 +138,42 @@ function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="eb">{children}</p>;
 }
 
-/** Real figures from this build, drifting behind the hero. */
-const FLOAT: [string, string, string][] = [
-  ["tx 8eaa4b25", "6%", "6%"],
-  ["0.260 ADA a run", "36%", "5%"],
-  ["27 attacks refused", "80%", "9%"],
-  ["fee 1 ADA", "90%", "44%"],
-  ["every 10 min", "60%", "86%"],
-];
-
 function Hero() {
   const { go } = useApp();
+  const live = BEATS.slice(1, 4);
+  const [i, setI] = useState(0);
   return (
-    <section className="h6">
-      <div className="h6__frame">
-        <div className="h6__float" aria-hidden="true">
-          {FLOAT.map(([t, x, y], k) => (
-            <span key={t} style={{ left: x, top: y, animationDelay: `${k * -1.6}s` }}>
-              {t}
-            </span>
-          ))}
-        </div>
-        <div className="h6__in">
-          <div className="h6__copy">
-            <p className="h6__kicker">
-              <span className="h6__dot" /> Live on Cardano preprod
-            </p>
-            <h1 className="h6__title">
-              Contracts that <em>keep their own time.</em>
-            </h1>
-            <p className="h6__sub">
-              Vesting payouts, DAO votes and settings changes, each done the moment it is due. Lock a budget once. A shared
-              network of bots does the work, and gets paid only when the chain confirms it.
-            </p>
-            <div className="h6__cta">
-              <button className="gp gp--main" onClick={() => go("create")}>
-                Start a job <i aria-hidden="true">→</i>
-              </button>
-              <a className="gp gp--line" href="#live">
-                Watch one run live <i aria-hidden="true">↓</i>
-              </a>
-            </div>
-          </div>
-          <div className="h6__art" aria-hidden="true">
-            <Orb className="h6__orb" />
+    <section className="h3">
+      <div className="h3__frame">
+        <div className="h3__copy">
+          <p className="h3__live">
+            <span className="h3__dot" /> Live on Cardano preprod
+          </p>
+          <h1 className="h3__title">
+            Your contracts,
+            <br />
+            <em>right on time.</em>
+          </h1>
+          <p className="h3__sub">A shared network of bots that runs your Cardano contract's due steps, and gets paid only when it moves.</p>
+          <div className="h3__cta">
+            <button className="pill pill--light" onClick={() => go("payme")}>
+              Get paid every 2 minutes <span aria-hidden="true">→</span>
+            </button>
+            <a className="pill pill--line" href="#how">
+              How it works <span aria-hidden="true">↓</span>
+            </a>
           </div>
         </div>
-        <div className="h6__foot">
-          <span>
-            Bot paid only when the contract moves
-          </span>
-          <span>
-            Built on IOG's contracts library
-          </span>
-          <span>
-            <b>27</b> attacks refused by tests
-          </span>
+        <div className="h3__art">
+          <Orb className="h3__orb" onBeat={() => setI((n) => (n + 1) % live.length)} />
+          <a key={i} className="h3__chip" href={EXPLORER + live[i].hash} target="_blank" rel="noreferrer">
+            <span className="h3__chipdot" />
+            <span>{live[i].label}</span>
+            <span className="h3__chipok">paid</span>
+            <span className="mono">{live[i].hash.slice(0, 8)}… ↗</span>
+          </a>
         </div>
       </div>
-    </section>
-  );
-}
-
-/** One real job on preprod, read from the chain as you watch. */
-function Live() {
-  return (
-    <section className="sx live" id="live">
-      <div className="live__copy">
-        <Eyebrow>Running now</Eyebrow>
-        <h2 className="sx__title">
-          Watch a job <em>run, live.</em>
-        </h2>
-        <p className="sx__sub">
-          This job pays a test wallet about 1.5 ADA every 10 minutes until Dec 21. No one signs anything. When the countdown ends,
-          a bot sends the payment and takes its 1 ADA fee, and the run appears in the list with a link to the explorer.
-        </p>
-      </div>
-      <JobMonitor />
     </section>
   );
 }
@@ -235,61 +194,6 @@ function Statement() {
           </span>
         ))}
       </p>
-    </section>
-  );
-}
-
-const USES: { who: string; job: string; detail: string; kind: string }[] = [
-  {
-    who: "Token teams",
-    job: "Vesting payouts",
-    detail: "Investors, staff and grants paid on schedule. Each recipient gets every release without signing, and nobody on the team sends anything.",
-    kind: "Vesting release",
-  },
-  {
-    who: "DAOs",
-    job: "Proposal stages",
-    detail: "Accept the draft, end the vote, end the proposal, each the moment it is allowed. No member has to remember.",
-    kind: "DAO steps",
-  },
-  {
-    who: "Protocols",
-    job: "Timed settings",
-    detail: "A parameter change applies the moment its delay is over, not whenever someone wakes up.",
-    kind: "Settings apply",
-  },
-];
-
-/** Who pays for this, in three rows. */
-function Uses() {
-  const { go } = useApp();
-  return (
-    <section className="sx" id="uses">
-      <Eyebrow>Who it is for</Eyebrow>
-      <h2 className="sx__title">
-        Any schedule <em>on chain.</em>
-      </h2>
-      <ol className="uses">
-        {USES.map((u, k) => (
-          <li key={u.who} className="rv" style={{ ["--d" as string]: `${k * 90}ms` }}>
-            <span className="uses__n mono">0{k + 1}</span>
-            <div className="uses__who">
-              <strong>{u.who}</strong>
-              <span>{u.job}</span>
-            </div>
-            <p>{u.detail}</p>
-            <span className="uses__kind mono">{u.kind}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="h4__cta">
-        <button className="pill pill--light" onClick={() => go("teams")}>
-          Costs and how to start <span aria-hidden="true">→</span>
-        </button>
-        <button className="pill pill--line" onClick={() => go("create")}>
-          Create a job
-        </button>
-      </div>
     </section>
   );
 }
@@ -318,7 +222,7 @@ function How() {
           );
         })}
       </ol>
-      <div className="how__art dark" aria-hidden="true">
+      <div className="how__art" aria-hidden="true">
         <Orb className="how__orb" density={0.7} />
         <p className="how__cap mono">{STEPS[Math.min(STEPS.length - 1, Math.floor(fill * STEPS.length))][0]}</p>
       </div>
@@ -355,8 +259,8 @@ function Proof() {
         <svg viewBox={`0 0 ${W} 96`} preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="ecg-g" x1="0" x2="1">
-              <stop offset="0" stopColor="#0b9a63" />
-              <stop offset="1" stopColor="#34d399" />
+              <stop offset="0" stopColor="#8b5cf6" />
+              <stop offset="1" stopColor="#e879f9" />
             </linearGradient>
           </defs>
           <polyline className="ecg__base" points={pts.join(" ")} />
@@ -542,6 +446,25 @@ function Close() {
   );
 }
 
+/** The always open demo job, read from the chain. */
+function Live() {
+  return (
+    <section className="sx live" id="live">
+      <div className="live__copy">
+        <Eyebrow>Running now</Eyebrow>
+        <h2 className="sx__title">
+          Watch a job <em>run, live.</em>
+        </h2>
+        <p className="sx__sub">
+          This job pays a test wallet about 1.5 ADA every 10 minutes until Dec 21. No one signs anything. When the countdown ends,
+          a bot sends the payment and takes its 1 ADA fee, and the run appears in the list with a link to the explorer.
+        </p>
+      </div>
+      <JobMonitor />
+    </section>
+  );
+}
+
 export function HomeScreen() {
   const { chain } = useApp();
   useReveal();
@@ -551,7 +474,6 @@ export function HomeScreen() {
       <Live />
       {chain && !chain.hb ? <p className="notice notice--info">Heartbeat is not deployed on this network yet.</p> : null}
       <Statement />
-      <Uses />
       <How />
       <Proof />
       <Attacks />
