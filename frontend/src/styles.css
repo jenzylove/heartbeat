@@ -2867,19 +2867,6 @@ em {
   text-transform: uppercase;
   color: var(--muted);
 }
-.foot2__word {
-  font-family: var(--display);
-  font-weight: 300;
-  font-size: clamp(4rem, 19vw, 17rem);
-  letter-spacing: -0.07em;
-  line-height: 0.78;
-  margin: 40px 0 -0.12em;
-  color: transparent;
-  -webkit-text-stroke: 0;
-  background: linear-gradient(180deg, #e9defe 0%, #a78bfa 45%, rgba(124, 58, 237, 0) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
 .foot2__live a {
   margin-left: 14px;
   color: var(--text);
