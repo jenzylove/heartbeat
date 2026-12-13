@@ -374,11 +374,11 @@ function Operators() {
   return (
     <section className="sx sx--split" id="operators">
       <div>
-        <Eyebrow>Run a bot</Eyebrow>
+        <Eyebrow>For developers: run a bot</Eyebrow>
         <h2 className="sx__title">
           Earn fees for keeping <em>contracts on time.</em>
         </h2>
-        <p className="sx__sub">Any wallet can be an operator. Clone the repository and start it.</p>
+        <p className="sx__sub">The bots that do the work are open to anyone. Run one from your own wallet and every job it runs on time pays you that job's fee. Clone the repository and start it with one command.</p>
       </div>
       <pre className="term rv">
         <span className="term__bar">

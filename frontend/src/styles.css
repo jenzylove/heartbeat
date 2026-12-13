@@ -3132,3 +3132,27 @@ em {
 .live {
   padding-top: clamp(64px, 9vw, 120px);
 }
+
+/* one edge for everything: every section lines up with the header's logo and button */
+.land3 {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.main:not(:has(> .land3)) {
+  max-width: 1180px;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.h3__frame {
+  padding-left: max(20px, calc((100vw - 1180px) / 2 + 20px));
+  padding-right: max(20px, calc((100vw - 1180px) / 2 + 20px));
+}
+.main .teams {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+.sx {
+  padding-top: clamp(56px, 9vh, 96px);
+  padding-bottom: clamp(56px, 9vh, 96px);
+}
