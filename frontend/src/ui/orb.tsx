@@ -57,9 +57,9 @@ export function Orb({ className = "", density = 1, onBeat }: { className?: strin
     const ctx = cv.getContext("2d")!;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const pts = points(Math.round(2200 * density), 0.26);
-    const violet = sprite("rgba(167,139,250,0.9)", 32);
-    const pink = sprite("rgba(232,121,249,0.85)", 32);
-    const white = sprite("rgba(237,233,254,0.95)", 32);
+    const violet = sprite("rgba(255,79,31,0.9)", 32);
+    const pink = sprite("rgba(255,159,28,0.85)", 32);
+    const white = sprite("rgba(255,244,236,0.95)", 32);
     let w = 0;
     let h = 0;
     let dpr = 1;
@@ -115,8 +115,8 @@ export function Orb({ className = "", density = 1, onBeat }: { className?: strin
 
       // the glow behind
       const glow = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.6);
-      glow.addColorStop(0, `rgba(139,92,246,${0.22 + pulse * 0.18})`);
-      glow.addColorStop(1, "rgba(139,92,246,0)");
+      glow.addColorStop(0, `rgba(255,79,31,${0.18 + pulse * 0.16})`);
+      glow.addColorStop(1, "rgba(255,79,31,0)");
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
 
@@ -129,7 +129,7 @@ export function Orb({ className = "", density = 1, onBeat }: { className?: strin
         }
         ctx.beginPath();
         ctx.arc(cx, cy, R * (1.02 + age * 0.9), 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(216,180,254,${Math.pow(1 - age, 2) * 0.28})`;
+        ctx.strokeStyle = `rgba(255,190,150,${Math.pow(1 - age, 2) * 0.28})`;
         ctx.lineWidth = 1;
         ctx.stroke();
       }

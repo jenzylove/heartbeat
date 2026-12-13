@@ -17,7 +17,7 @@ import {
 } from "../lib/actions";
 import { plainError } from "../lib/errors";
 import { ada, clock, LOVELACE, parseAda, when } from "../lib/format";
-import { Field, Needs, Notice, SectionTitle, StageLine, TxLink } from "./common";
+import { askWallet, Field, Needs, Notice, SectionTitle, SignNote, StageLine, TxLink } from "./common";
 import { useApp } from "./state";
 
 type Kind = "vesting" | "settings" | "dao";
@@ -55,7 +55,7 @@ export function CreateScreen() {
           </button>
         ))}
       </div>
-      <Needs wallet>
+      <Needs>
         {kind === "vesting" && <VestingForm />}
         {kind === "settings" && <SettingsForm />}
         {kind === "dao" && <DaoForm />}
@@ -164,8 +164,8 @@ function DoneBox({ done, onAgain }: { done: Done; onAgain(): void }) {
 function VestingForm() {
   const app = useApp();
   const chain = app.chain!;
-  const wallet = app.wallet!;
-  const [recipient, setRecipient] = useState(wallet.address);
+  const wallet = app.wallet;
+  const [recipient, setRecipient] = useState(wallet?.address ?? "");
   const total = useAda("30");
   const releases = useNumber("3");
   const interval = useNumber("5");
@@ -176,7 +176,7 @@ function VestingForm() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
 
-  useEffect(() => setRecipient((r) => r || wallet.address), [wallet.address]);
+  useEffect(() => setRecipient((r) => r || wallet?.address || ""), [wallet?.address]);
 
   const n = releases.value !== null && Number.isInteger(releases.value) && releases.value <= 50 ? releases.value : null;
   const recipientOk = /^addr(_test)?1[0-9a-z]{20,}$/.test(recipient.trim());
@@ -189,6 +189,7 @@ function VestingForm() {
     setShowErrors(true);
     setError(null);
     if (!valid || budget === null) return;
+    if (!wallet) return askWallet();
     try {
       setStage("building");
       const start = await chainNow(chain, 0);
@@ -277,6 +278,7 @@ function VestingForm() {
       <button className="btn btn--big" type="submit" disabled={!!stage}>
         {stage ? "Working…" : "Create the vesting job"}
       </button>
+      <SignNote />
       <StageLine stage={stage} />
       {error ? <Notice tone="bad">{error}</Notice> : null}
     </form>
@@ -288,7 +290,7 @@ function VestingForm() {
 function SettingsForm() {
   const app = useApp();
   const chain = app.chain!;
-  const wallet = app.wallet!;
+  const wallet = app.wallet;
   const [policy, setPolicy] = useState("");
   const [found, setFound] = useState<{ nextApply: number | null } | null>(null);
   const [lookError, setLookError] = useState<string | null>(null);
@@ -320,6 +322,7 @@ function SettingsForm() {
     setShowErrors(true);
     setError(null);
     if (!found || found.nextApply === null || !t.valid) return;
+    if (!wallet) return askWallet();
     try {
       const r = await createSettingsJob({ chain, wallet }, policy.trim(), { fee: t.fee.value!, budget: budgetFor(chain, 1, t.fee.value!), graceMs: t.graceMs }, setStage);
       setDone({ lines: [{ label: "Job created", txHash: r.txHash }], note: `Done. A bot applies the change at ${when(r.due)}.` });
@@ -377,6 +380,7 @@ function SettingsForm() {
           <button className="btn btn--big" type="submit" disabled={!!stage}>
             {stage ? "Working…" : "Create the apply job"}
           </button>
+          <SignNote />
         </>
       )}
       <StageLine stage={stage} />
@@ -390,7 +394,7 @@ function SettingsForm() {
 function DaoForm() {
   const app = useApp();
   const chain = app.chain!;
-  const wallet = app.wallet!;
+  const wallet = app.wallet;
   const [policy, setPolicy] = useState("");
   const [proposals, setProposals] = useState<FoundProposal[] | null>(null);
   const [pick, setPick] = useState<string>("");
@@ -430,6 +434,7 @@ function DaoForm() {
     setError(null);
     const picked = steps.filter((s) => open.includes(s));
     if (!chosen || picked.length === 0 || !t.valid) return;
+    if (!wallet) return askWallet();
     try {
       const r = await createDaoJobs(
         { chain, wallet },
@@ -523,6 +528,7 @@ function DaoForm() {
               <button className="btn btn--big" type="submit" disabled={!!stage}>
                 {stage ? `Working on: ${STEP_LABEL[stage.step].split(" (")[0]}` : "Create the step jobs"}
               </button>
+              <SignNote />
             </>
           )}
         </>

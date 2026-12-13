@@ -10,9 +10,11 @@ import { HomeScreen } from "./home";
 import { MyJobsScreen } from "./myjobs";
 import { NetworkScreen } from "./network";
 import { PayMeScreen } from "./payme";
+import { TeamsScreen } from "./teams";
 import { AppProvider, type Route, useApp } from "./state";
 
 const NAV: { route: Route; label: string }[] = [
+  { route: "teams", label: "For teams" },
   { route: "payme", label: "Pay me" },
   { route: "create", label: "Create a job" },
   { route: "jobs", label: "My jobs" },
@@ -68,6 +70,7 @@ function Shell() {
       </header>
       <main id="main" className="main" tabIndex={-1}>
         {route === "home" && <HomeScreen />}
+        {route === "teams" && <TeamsScreen />}
         {route === "payme" && <PayMeScreen />}
         {route === "create" && <CreateScreen />}
         {route === "jobs" && <MyJobsScreen />}
@@ -118,7 +121,7 @@ function Footer() {
         <nav className="foot2__col" aria-label="Contracts on preprod">
           <h4>On preprod</h4>
           <a className="mono" href={`${ADDR}addr_test1wp8s5m5kf2ju6k6cxtkqv3wrx5u3tyuw89c02pywmshc27g3s96uu`} target="_blank" rel="noreferrer">Job script ↗</a>
-          <a className="mono" href={`${ADDR}addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4`} target="_blank" rel="noreferrer">Bonds ↗</a>
+          <a className="mono" href={`${ADDR}addr_test1wr2w4n0eys6yhj8gukrzuremfk2mvsve5gyptxvh2crnglgg6jz5u`} target="_blank" rel="noreferrer">Bonds ↗</a>
           <a className="mono" href={`${ADDR}addr_test1wr6q6drswnl0m2vgglaux5sn7s646mftu45qtghg0d69tygl4ydza`} target="_blank" rel="noreferrer">Roster ↗</a>
           <a className="mono" href={`${ADDR}addr_test1qqjzy0fgmmd293gzdhsd66awqhtkle9skdzs4hd8ymad03qqhn4nxma5uu6gpyl4mmmp4phpezendaz88ah264vx7aks28hf3q`} target="_blank" rel="noreferrer">Hosted bot ↗</a>
         </nav>

@@ -8,7 +8,8 @@ import { type Created, createPayMe, PAY_ME, type Stage } from "../lib/actions";
 import { plainError } from "../lib/errors";
 import { ada, clock, countdown } from "../lib/format";
 import { findJob } from "../lib/jobs";
-import { Needs, Notice, Pulse, SectionTitle, StageLine, TxLink } from "./common";
+import { askWallet, Needs, Notice, Pulse, SectionTitle, SignNote, StageLine, TxLink } from "./common";
+import { JobMonitor } from "./monitor";
 import { useApp } from "./state";
 
 type Release = { txHash: string; lovelace: string; seenAt: number };
@@ -29,14 +30,70 @@ const refOf = (u: UTxO) => `${u.input.txHash}#${u.input.outputIndex}`;
 const lovelaceOf = (u: UTxO) => u.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0";
 
 export function PayMeScreen() {
+  const app = useApp();
   return (
     <div className="screen">
       <SectionTitle index="A3" sub="Sign once. 9 ADA vest to you over 6 minutes, and a bot claims what has vested every 2 minutes. It earns its fee only by doing it.">
         Pay me every 2 minutes
       </SectionTitle>
-      <Needs wallet>
-        <PayMe />
-      </Needs>
+      <Needs>{app.wallet ? <PayMe /> : <PayMePreview />}</Needs>
+    </div>
+  );
+}
+
+/** The three releases, drawn before anything is signed. */
+function Plan() {
+  const steps = [
+    { t: "0:00", h: "You sign once", d: "9 ADA and a small bot budget go into a vesting contract and a job." },
+    { t: "2:00", h: "Release 1", d: "A bot claims what has vested. It lands in your wallet." },
+    { t: "4:00", h: "Release 2", d: "Another bot run. You do nothing." },
+    { t: "6:00", h: "Release 3, done", d: "The rest arrives. Unused budget comes back to you." },
+  ];
+  return (
+    <ol className="plan">
+      {steps.map((s, i) => (
+        <li key={s.h} style={{ ["--i" as string]: i }}>
+          <span className="plan__t mono">{s.t}</span>
+          <span className="plan__dot" />
+          <div>
+            <strong>{s.h}</strong>
+            <p>{s.d}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Before a wallet: the plan, the price, and a live job to watch. */
+function PayMePreview() {
+  return (
+    <div className="ask">
+      <div className="ask__copy">
+        <Plan />
+        <dl className="facts">
+          <div>
+            <dt>You lock</dt>
+            <dd>{ada(PAY_ME.perRelease * BigInt(PAY_ME.releases))}</dd>
+          </div>
+          <div>
+            <dt>You get back</dt>
+            <dd>all of it, in 3 releases</dd>
+          </div>
+          <div>
+            <dt>Bot fee per run</dt>
+            <dd>{ada(PAY_ME.fee)}</dd>
+          </div>
+        </dl>
+        <button className="btn btn--big" onClick={askWallet}>
+          Start: pay me every 2 minutes
+        </button>
+        <SignNote />
+      </div>
+      <div className="ask__art">
+        <p className="ask__lead">No wallet? Watch one running now.</p>
+        <JobMonitor />
+      </div>
     </div>
   );
 }

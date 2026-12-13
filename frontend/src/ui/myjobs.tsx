@@ -7,18 +7,54 @@ import { cancel, canTopUp, type Stage, topUp } from "../lib/actions";
 import { plainError } from "../lib/errors";
 import { ada, clock, countdown, parseAda, short } from "../lib/format";
 import { describeJobs, type JobView, KIND_LABEL, ownedBy, readJobs } from "../lib/jobs";
-import { Needs, Notice, Pulse, SectionTitle, StageLine, TxLink } from "./common";
+import { askWallet, Needs, Notice, Pulse, SectionTitle, StageLine, TxLink } from "./common";
+import { JobMonitor } from "./monitor";
 import { useApp } from "./state";
 
 export function MyJobsScreen() {
+  const app = useApp();
   return (
     <div className="screen">
       <SectionTitle index="03" sub="Jobs this wallet owns. Bots run them; you can top one up or cancel it and take the budget back.">
         My jobs
       </SectionTitle>
-      <Needs wallet>
-        <MyJobs />
-      </Needs>
+      <Needs>{app.wallet ? <MyJobs /> : <MineOrAsk />}</Needs>
+    </div>
+  );
+}
+
+/** Before a wallet: what this screen does, and a live job to look at. */
+function MineOrAsk() {
+  const app = useApp();
+  return (
+    <div className="ask">
+      <div className="ask__copy">
+        <p className="ask__lead">Every job you own, in one place.</p>
+        <ul className="ask__list">
+          <li>
+            <strong>See what is due</strong> and how much budget is left, read live from the chain.
+          </li>
+          <li>
+            <strong>Top up</strong> a job that is running low, without stopping it.
+          </li>
+          <li>
+            <strong>Cancel</strong> any time; the unused budget comes straight back to you.
+          </li>
+        </ul>
+        <div className="row row--wrap">
+          <button className="btn" onClick={askWallet}>
+            Show my jobs
+          </button>
+          <button className="btn btn--ghost" onClick={() => app.go("create")}>
+            Create a job first
+          </button>
+        </div>
+        <p className="muted small">Your jobs are found by your wallet's key, so a wallet is needed to list them. Nothing is signed to look.</p>
+      </div>
+      <div className="ask__art">
+        <JobMonitor compact />
+        <p className="muted small ask__cap">This is what a running job looks like. This one is ours; yours show up here the same way.</p>
+      </div>
     </div>
   );
 }

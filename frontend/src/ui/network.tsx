@@ -11,6 +11,7 @@ import { ada, clock, countdown, lateness, short, when } from "../lib/format";
 import { type History, readHistory, type RunRecord } from "../lib/history";
 import { describeJobs, type JobView, KIND_LABEL, readJobs } from "../lib/jobs";
 import { Needs, Notice, Pulse, SectionTitle, TxLink } from "./common";
+import { JobMonitor } from "./monitor";
 import { useApp } from "./state";
 
 export function NetworkScreen() {
@@ -20,6 +21,9 @@ export function NetworkScreen() {
         The network
       </SectionTitle>
       <Needs>
+        <div className="net__live">
+          <JobMonitor />
+        </div>
         <Network />
       </Needs>
     </div>

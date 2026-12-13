@@ -96,6 +96,39 @@ export function Field(props: {
   );
 }
 
+/** Opens the wallet panel in the header. */
+export function askWallet() {
+  document.getElementById("wallet-button")?.click();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/** Under a sign button when no wallet is connected: what signing needs, in three steps. */
+export function SignNote() {
+  const { wallet } = useApp();
+  if (wallet) return null;
+  return (
+    <div className="signnote">
+      <p>
+        <strong>You sign once, with a Cardano wallet on the Preprod test network.</strong> Pressing the button opens the wallet
+        choice. Nothing here uses real money.
+      </p>
+      <ol>
+        <li>
+          Install <a href="https://www.lace.io" target="_blank" rel="noreferrer">Lace</a> and switch it to Preprod in its settings.
+        </li>
+        <li>
+          Get free test ADA from the{" "}
+          <a href="https://docs.cardano.org/cardano-testnets/tools/faucet" target="_blank" rel="noreferrer">
+            Cardano testnet faucet
+          </a>
+          .
+        </li>
+        <li>Come back and press the button. The wallet asks you to approve this site, then to sign.</li>
+      </ol>
+    </div>
+  );
+}
+
 /** Shown where a screen needs the deployment, a wallet or both. */
 export function Needs({ wallet = false, children }: { wallet?: boolean; children: ReactNode }) {
   const app = useApp();
