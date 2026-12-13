@@ -2796,3 +2796,53 @@ em {
 .tabs__item.is-on {
   border-bottom: 0 !important;
 }
+
+/* hero: full screen, edge to edge, the header floats over it */
+.h3 {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: -100px;
+  padding: 0;
+}
+.h3__frame {
+  min-height: 100svh;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    radial-gradient(900px 640px at 72% 52%, rgba(124, 58, 237, 0.2), transparent 70%),
+    radial-gradient(700px 500px at 10% 90%, rgba(192, 38, 211, 0.08), transparent 70%);
+  padding: 130px max(24px, calc((100vw - 1180px) / 2 + 40px)) 60px;
+}
+.h3__frame::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 160px;
+  background: linear-gradient(transparent, var(--bg));
+  pointer-events: none;
+}
+@media (min-width: 900px) {
+  .h3__frame {
+    grid-template-columns: 1fr 1.1fr;
+  }
+  .h3__art {
+    height: min(82svh, 820px);
+    margin: 0 -40px 0 0;
+  }
+}
+.h3__chip {
+  z-index: 2;
+}
+@media (max-width: 640px) {
+  .h3 {
+    margin-top: -96px;
+  }
+  .h3__frame {
+    padding: 128px 22px 30px;
+  }
+}
