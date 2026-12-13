@@ -1,6 +1,6 @@
 # Heartbeat
 
-**Your contracts, on time, without servers.**
+**Your contracts, on time, run by a shared network of bots.**
 
 ## The problem
 
@@ -9,9 +9,9 @@ its vote, a settings change after its delay: each one waits until somebody
 sends a transaction.
 
 Today every team runs its own bot for that, on its own server, with its own
-keys, and someone on call when it stops. Hosted chain services are closing
-(Blockfrost preprod on Dec 30, mainnet on Jan 31 2027), so many of those bots
-need rebuilding anyway.
+keys, and someone on call when it stops. Hosted chain services are changing
+(Blockfrost stopped taking new accounts in December 2026), so many of those
+bots need rebuilding anyway.
 
 ## The product
 
@@ -23,11 +23,13 @@ contracts library.
 2. Any operator may run the job when it is due.
 3. The job script pays the fee **only if the target contract moves in the
    same transaction**. No proof, no pay.
-4. In turns mode, operators post a bond and take turns. A missed turn is
-   slashed, and the owner gets half.
+4. In turns mode, operators post a bond, accept jobs and take turns. A
+   missed turn on an accepted job costs part of the bond, and the owner gets
+   half. A rival operator collects it by running the job late.
 
-For a vesting schedule this means the recipient is paid on time, forever,
-without signing again and without anyone running a server.
+For a vesting schedule this means the recipient is paid on schedule for as
+long as the budget lasts, without signing again and without the team running
+a server.
 
 ## Who pays, who earns
 
@@ -54,7 +56,10 @@ Grouping halves the cost of a vesting claim. That gap is the operator's
 margin: an operator who groups earns more on the same fee than one who does
 not.
 
-**Example** (illustration, not a forecast): a fee of 0.5 ADA a claim.
+**Example** (illustration, not a forecast): a fee of 0.5 ADA a claim. It
+leaves out the ledger minimum each job keeps in reserve and the cut held in
+the job until it reaches the treasury minimum, which the owner gets back or
+the treasury collects later.
 
 - The operator keeps 0.45 ADA and pays 0.260 ADA in a grouped run:
   **0.190 ADA profit a claim**.

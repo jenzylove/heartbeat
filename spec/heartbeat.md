@@ -152,18 +152,24 @@ Its `publish` handler only accepts registering its stake credential.
 
 ## 7. Bonds
 
-`BondDatum { operator, exit_at: Option<Int> }`.
+`BondDatum { operator, exit_at: Option<Int>, accepted: List<AssetName> }`.
+`accepted` holds the job NFT names the operator took on.
 
 - **Slash { job_ref, out }**: the job input at `job_ref` is spent with `Run` in
-  this transaction; its turns name this bond's roster; now ≥ due + grace; the
+  this transaction; its job NFT name is in `accepted`; its turns name this bond's roster; now ≥ due + grace; the
   operator on turn at `due` is this bond's operator; no other bond input in
   the transaction is slashed for the same `job_ref` or names the same `out`.
   The penalty is `min(roster.penalty, bond)`. The job's `refund` address gets
   `owner_share`% of it, tagged with the bond's output reference. Unless the
   bond is left under `bond_min`, output `out` continues it: same address and
-  datum, at least `bond - penalty`. The slasher keeps the rest.
+  datum, at least `bond - penalty`. A bond left under `bond_min` closes and
+  its remainder goes to the operator's key address, tagged with the bond.
 - **Exit { out }**: the operator signs; output `out` keeps the bond with
   `exit_at ≥ upper bound + exit_delay` and no less lovelace.
+- **Accept { out }**: the operator signs; output `out` keeps the bond's
+  operator, `exit_at` and lovelace, with a new `accepted` list.
+- No output may continue two bonds: a bond's `out` is refused when another
+  bond input in the transaction names the same `out`.
 - **Withdraw**: the operator signs and now ≥ `exit_at`.
 
 ## 8. Library jobs
@@ -194,6 +200,8 @@ Its `publish` handler only accepts registering its stake credential.
 | Bot keeps claimed tokens | forwarder: tokens to the tagged recipient |
 | Off-turn operator front-runs | signature of the operator on turn inside the grace window |
 | Slash an operator who was on time | slash needs now ≥ due + grace |
+| Frame an operator with a self made, backdated job | slash needs the job in `accepted` |
+| Exit two bonds into one output | no output continues two bonds |
 | Slash twice for one late turn | one slash per `job_ref`, distinct `out` |
 | Operator leaves just before a slash | `exit_delay` |
 | Close the roster through `auto_apply` | `auto_apply` refuses foreign burns |

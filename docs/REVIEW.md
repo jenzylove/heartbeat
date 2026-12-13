@@ -41,9 +41,17 @@ contracts library and were not reviewed here.
 | 5 | "On turn at due" is read from the roster as it is at run time. | Low | Accepted: roster changes wait for the apply delay. Threat model §5.3. |
 | 6 | The job template hash is not checked on chain. | Info | By design: it only tells bots which Tx3 template to build from, and every run must pass the on-chain rules whatever built it. |
 | 7 | `Sweep` and `TopUp` need no signature. | Info | By design: Sweep only moves the owed cut to the treasury, and TopUp only adds lovelace. |
+| 8 | **An honest operator could be framed.** A slash trusted any late job whose turns named the roster, so anyone could create a job only they could move, backdate it and slash the operator on turn. Found by an outside review after the first preprod deployment. | Critical | Fixed: the bond lists the jobs its operator accepted, and a slash counts only for one of them. New bond address on preprod; jobs and roster unchanged. Test `slash_for_a_job_the_operator_never_accepted`. |
+| 9 | Two bonds could exit into one output, letting one skip the exit delay. | High | Fixed: no output continues two bonds. Test `exit_two_bonds_into_one_output`. |
+| 10 | The remainder of a bond closed out by a slash went to the slasher. | Medium | Fixed: it goes to the operator's key address. Test `slash_keeps_a_small_bond_remainder`. |
+| 11 | A recurring `ByRef` job can be closed early by a run that reports no continuation. | Medium | Accepted, budget refunded to the owner. Threat model §5.8. |
+| 12 | A fully vested position can be imitated to drain a job's budget. | Medium | Accepted, app budgets cover only planned releases. Threat model §5.9. |
+| 13 | A bond can be locked already exiting. | Low | Accepted, the network page counts only staying bonds. Threat model §5.10. |
 
 Findings 1 and 2 were found in this review and fixed before any
-deployment, so no deployed script has either hole.
+deployment, so no deployed script has either hole. Findings 8 to 10 were
+found after the first preprod deployment and fixed in a second bond script;
+the first one is no longer used by the app or the bots.
 
 ## Checks that passed
 
@@ -62,7 +70,7 @@ deployment, so no deployed script has either hole.
 
 ## Test counts
 
-- On chain: 183 Aiken checks (unit tests and property tests), including
+- On chain: 189 Aiken checks (unit tests and property tests), including
   every row of the attack table.
 - Off chain: unit tests for data encoding and template hashes, devnet end to
   end tests for jobs, vesting, the library jobs, the bot, bonds and Tx3

@@ -17,7 +17,7 @@ Cardano contracts cannot act on their own. Every payout, closing and update need
 - **Job owners:** project teams, DAOs, and anyone with a vesting schedule.
 - **Bot operators:** anyone who runs the Heartbeat bot for fees. We run the first ones.
 
-**Front door:** the landing screen says "Your contracts, on time, without servers". It has two buttons:
+**Front door:** the landing screen says "Your contracts, right on time". It has two buttons:
 - **"Pay me every 2 minutes"** runs a live vesting job for the visitor's own wallet.
 - **"See the network"** opens the public page of jobs and runs.
 

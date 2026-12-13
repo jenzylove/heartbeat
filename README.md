@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/jenzylove/heartbeat/actions/workflows/ci.yml/badge.svg)](https://github.com/jenzylove/heartbeat/actions/workflows/ci.yml)
 
-**Your contracts, on time, without servers.**
+**Your contracts, on time, run by a shared network of bots.**
 
 ![Heartbeat: a shared network of bots for Cardano, live on preprod](docs/img/hero.png)
 
@@ -18,8 +18,9 @@ for the passive steps of IOG's contracts library.
   allowed action. No proof, no pay.
 - Vesting claims go through a **forwarder** script, so every released token
   reaches the recipient. The recipient never signs again.
-- In **turns mode**, bonded operators take turns. Whoever misses a turn loses
-  part of a bond, and the owner gets a share.
+- In **turns mode**, bonded operators take turns. Each operator names the
+  jobs it accepts in its bond; whoever misses a turn on an accepted job loses
+  part of the bond, and the owner gets a share.
 
 Built for the Always True Cardano DevX Hackathon (Dec 2026).
 
@@ -44,7 +45,7 @@ Every rule, and the attack each one stops, is in
 ## Try it
 
 ```bash
-cp frontend/.env.example frontend/.env.local   # a Demeter or Blockfrost preprod key
+cp frontend/.env.example frontend/.env.local   # a Demeter preprod key (or an existing Blockfrost one)
 just frontend                                  # http://localhost:5173, connect Lace
 ```
 
@@ -77,9 +78,9 @@ just bot               # run due jobs until stopped
 
 ![Every beat on the landing page links a real preprod transaction](docs/img/proof.png)
 
-`just test` runs 183 Aiken checks, the off-chain tests, the frontend's type
+`just test` runs 189 Aiken checks, the off-chain tests, the frontend's type
 check and a devnet smoke test, and prints the attack table from the test
-results:
+results: 27 attacks, each refused by a named test. The main ones:
 
 | Attack | Stopped by |
 | ------ | ---------- |
@@ -91,6 +92,8 @@ results:
 | Keep the claimed money, claim a little at a time | forwarder: everything vested, all to the tagged recipient |
 | Run another operator's turn, or run late and hide it | on turn signature inside grace, which must close by due + grace |
 | Slash an on time operator, slash twice, leave before a slash | grace, one slash per late run, exit delay |
+| Frame an operator with a job it never took on | a slash counts only for a job named in the bond's accepted list |
+| Exit two bonds into one output, keep a closed out bond's remainder | one output per bond, the remainder goes back to the operator |
 | Close the roster through `auto_apply` | `auto_apply` refuses foreign burns |
 
 `just bot showcase` runs the preprod acceptance tests end to end with a
@@ -102,7 +105,7 @@ running bot. On the local devnet it passes every one:
 | A5 a grouped run of 5 vesting jobs | pass, 0.257 ADA network fee a job |
 | A6 a DAO proposal accepted, frozen and ended by bots | pass |
 | A7 a roster change applied by a bot after the delay | pass |
-| A8 a missed turn slashes the late operator | pass, its bond 30 to 25 ADA, half to the owner |
+| A8 a missed turn on an accepted job slashes the late operator | pass, its bond 30 to 25 ADA, half to the owner |
 
 ## Preprod deployment
 
@@ -114,11 +117,23 @@ bond minimum 10 ADA.
 | Script | Hash / policy id | Address |
 | ------ | ---------------- | ------- |
 | job | `4f0a6e964aa5cd5b5832ec0645c3353915938e3970f5048edc2f8579` | [`addr_test1wp8s5m5kf2ju6k6cxtkqv3wrx5u3tyuw89c02pywmshc27g3s96uu`](https://preprod.cardanoscan.io/address/addr_test1wp8s5m5kf2ju6k6cxtkqv3wrx5u3tyuw89c02pywmshc27g3s96uu) |
-| bond | `cfea6ad7599deeb1e7e504bd5fc2fa99c6e317eeb44dfbedca88895b` | [`addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4`](https://preprod.cardanoscan.io/address/addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4) |
+| bond | `d4eacdf924344bc8e8e5862e0f3b4d95b64199a2081599975607347d` | [`addr_test1wr2w4n0eys6yhj8gukrzuremfk2mvsve5gyptxvh2crnglgg6jz5u`](https://preprod.cardanoscan.io/address/addr_test1wr2w4n0eys6yhj8gukrzuremfk2mvsve5gyptxvh2crnglgg6jz5u) |
 | auto_apply | `5c1c28d431a38df355dfa96a41ef270915b26a4170ad19ce00863c3f` | withdraw script, registered in [7d0baddc02…](https://preprod.cardanoscan.io/transaction/7d0baddc020cacd75ffc411da1678e13ffab851dd450170e48744d1b6bab6b91) |
 | roster (settings) | `f40d347074fefda98847fbc35213f4355d6d2be56805a2e87b745591` | [`addr_test1wr6q6drswnl0m2vgglaux5sn7s646mftu45qtghg0d69tygl4ydza`](https://preprod.cardanoscan.io/address/addr_test1wr6q6drswnl0m2vgglaux5sn7s646mftu45qtghg0d69tygl4ydza), launched in [bf236e5486…](https://preprod.cardanoscan.io/transaction/bf236e54861628d4cbfe108ba6c0e8b2b919612a31488ea18943dd9fc886e5ea) |
 
-Operator A's 30 ADA bond: [2455de2e8d…](https://preprod.cardanoscan.io/transaction/2455de2e8dd7c538f878513b5b9fc4a42424132f0716148cfbde10b676c00257).
+**Bond script, second version (2026-12-13).** An outside review found that the
+first bond script would slash for any late job that named the roster, so
+anyone could create a job only they could move and frame an honest operator.
+The bond datum now lists the jobs its operator accepted (`Accept`, signed by
+the operator), and a slash counts only for one of them. The job script, the
+roster and every job are unchanged; only the bond address moved. On the new
+address, the hosted operator locked 30 ADA in [8eaa4b251a…](https://preprod.cardanoscan.io/transaction/8eaa4b251af5961cd13b44e0abe7de6403b33537b5d2c9dceb9fa2d8f2a6c4e1) and accepted a live
+job in [fd04d006bb…](https://preprod.cardanoscan.io/transaction/fd04d006bbb8c2f2b837dea200338f7eb59040d2837f04ba803a38ddc0cc3c2a). The slash itself runs end to end on the devnet in CI
+(`bond.devnet.test.ts`).
+
+The showcase below ran on the first bond script, at
+[`addr_test1wr8756…`](https://preprod.cardanoscan.io/address/addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4).
+Operator A's 30 ADA bond there: [2455de2e8d…](https://preprod.cardanoscan.io/transaction/2455de2e8dd7c538f878513b5b9fc4a42424132f0716148cfbde10b676c00257).
 
 `just bot showcase` on preprod, finished 2026-12-12 21:10 UTC, every test passed
 (`deployments/preprod-showcase.json`):
@@ -130,7 +145,7 @@ Operator A's 30 ADA bond: [2455de2e8d…](https://preprod.cardanoscan.io/transac
 | A5 grouped run | pass, 5 jobs in one transaction, 0.260 ADA network fee a job (0.527 alone) | [b42d045f20…](https://preprod.cardanoscan.io/transaction/b42d045f20340c70a685436b29cde89c5aaf037bfe2eb6366cbfdc21006fdb57) |
 | A6 DAO accepted, frozen, ended | pass | [6a4517de58…](https://preprod.cardanoscan.io/transaction/6a4517de58cb8a1fc7b87087e1321d42a3f5f692f50e78d9b3ed1966a91260fc), [af1947c138…](https://preprod.cardanoscan.io/transaction/af1947c138532f066b35351966876752860d9b1c4f00ba1b2408432d8360eb7f), [c80617eae9…](https://preprod.cardanoscan.io/transaction/c80617eae9a0727bafcac2a0af9dd02de7572b98ec25d722405430143b3a8cde) |
 | A7 settings applied after delay | pass | [1ccd5f13b0…](https://preprod.cardanoscan.io/transaction/1ccd5f13b0c78c33ed150b538569eee078396b71c5266ae61d7f638cce8475f5) |
-| A8 late operator slashed | pass, B's bond 20 to 15 ADA | [f242e721ef…](https://preprod.cardanoscan.io/transaction/f242e721efd17dffb94389596eeca17dcfe8d1ec059355dee477375a3dedd7ca) |
+| A8 late operator slashed (first bond script) | pass, B's bond 20 to 15 ADA | [f242e721ef…](https://preprod.cardanoscan.io/transaction/f242e721efd17dffb94389596eeca17dcfe8d1ec059355dee477375a3dedd7ca) |
 
 ### From the app, with Lace, run by the hosted operator
 
@@ -159,7 +174,7 @@ that never runs, so a turn is missed). Fund A from the
 
 ```bash
 cp off-chain/.env.example off-chain/.env.local
-# set MNEMONIC (A) and MNEMONIC_B (B); a provider key is optional (Koios by default)
+# set MNEMONIC (A), MNEMONIC_B (B) and DEMETER_API_KEY; without a key it uses Koios's rate limited public tier
 just bot status                                   # prints A's key hash
 just bot deploy --operators <A key hash>,<B key hash>
 just bot bond lock 30
@@ -168,6 +183,23 @@ just bot                                          # keep a bot running for the a
 ```
 
 `deployments/preprod.json` is what the app and every bot read; commit it.
+
+## Scope and limits
+
+Written down so nobody is surprised; each one is in
+[`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) §5.
+
+- **A recurring job that follows a moving position can be ended early.** An
+  operator may run it and report that the target did not continue, which
+  closes the job and refunds the rest of the budget to the owner. No money
+  is lost; the owner creates the job again.
+- **After a vesting position has fully vested,** an operator can keep running
+  its job against a look alike output it creates at the vesting address, and
+  be paid until the budget is spent. Budgets made in the app cover only the
+  planned releases.
+- **A bond locked already exiting can leave at any time.** The network page
+  counts only bonds that are staying.
+- **Preprod only.** Nothing is deployed on mainnet.
 
 ## Layout
 

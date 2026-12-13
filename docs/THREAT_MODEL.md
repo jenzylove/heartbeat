@@ -67,6 +67,10 @@ no token of its own and no admin key over jobs or bonds.
 | Run another operator's turn inside the grace window | the operator on turn must sign | `turns_others_wait_for_grace` |
 | Run late but claim an on time "now" to avoid a slash | inside grace, the run must land before due + grace | `turns_on_turn_run_must_land_inside_grace` |
 | Slash an operator who was on time | now ≥ due + grace, and the bond's operator was on turn at due | `slash_inside_grace_is_refused`, `slash_wrong_operator` |
+| Frame an operator: create a job only you can move, aimed at the roster, and slash for it | a slash counts only for a job NFT in the bond's `accepted` list, which only the operator changes | `slash_for_a_job_the_operator_never_accepted` |
+| Change a bond's accepted jobs and take some of it | `Accept` needs the operator and keeps operator, `exit_at` and lovelace | `accept_needs_the_operator`, `accept_keeps_the_bond` |
+| Exit two bonds into one output and skip the delay for one | no output continues two bonds | `exit_two_bonds_into_one_output` |
+| Keep the remainder of a bond closed out by a slash | the remainder goes to the operator's key address | `slash_keeps_a_small_bond_remainder` |
 | Slash without running the late job | the job is run in the same transaction | `slash_needs_the_job_run` |
 | Keep the owner's share of a slash | the job's refund address gets its share, tagged with the bond | `slash_owner_share_is_paid` |
 | Take more than the penalty | the bond continues with the rest | `slash_takes_no_more_than_the_penalty` |
@@ -136,3 +140,17 @@ These are accepted, and written down so nobody is surprised.
 7. **The owner sets the datum.** A wrong fee, a short interval or a strange
    target only affects the owner's own job. The frontend builds jobs from
    checked forms.
+8. **A recurring job that follows a moving position can be ended early.**
+   A run may report that the target did not continue (`target_out` empty),
+   which closes the job and refunds the rest of the budget to the owner. An
+   operator gains one fee and the owner loses the schedule, not money; the
+   owner creates the job again. Checking this on chain would need the job
+   to know every target's continuation rule.
+9. **A finished vesting position can be imitated.** After a position has
+   fully vested, an operator could create an output at the vesting address
+   with the same datum and keep running the job against it until the
+   budget is spent. Budgets made in the app cover only the planned
+   releases, so little is left to take.
+10. **A bond can be locked already exiting.** A bond whose `exit_at` is set
+    at lock can be withdrawn without waiting. The network page counts only
+    bonds that are staying, and owners should do the same.
