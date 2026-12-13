@@ -252,7 +252,8 @@ export class Bot {
           if (this.cfg.bonds && onTurnKey !== me) {
             const config: BondConfig = { rosterPolicy: d.turns.rosterPolicy, rosterName: d.turns.rosterName, ...this.cfg.bonds };
             const bonds = readBonds(hb, config, await provider.fetchAddressUTxOs(bondAddress(hb, config)));
-            const bond = bonds.find((b) => b.datum.operator === onTurnKey);
+            // Only a bond whose operator accepted this job can be slashed for it.
+            const bond = bonds.find((b) => b.datum.operator === onTurnKey && b.datum.accepted.includes(job.name));
             if (bond) slash = { bond: bond.utxo, config, roster: r };
           }
           roster = { utxo: holder, sign: false, slash };

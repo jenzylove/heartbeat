@@ -92,13 +92,15 @@ export const cancelRedeemer = (): Data => mConStr3([]);
 export const createRedeemer = (seed: OutRef): Data => mConStr0([outRefToData(seed)]);
 export const burnRedeemer = (): Data => mConStr1([]);
 
-export type BondDatum = { operator: string; exitAt: bigint | null };
+/** `accepted`: names of the turns jobs this operator agreed to run; a bond is slashed only for those. */
+export type BondDatum = { operator: string; exitAt: bigint | null; accepted: string[] };
 export const bondDatumToData = (b: BondDatum): Data =>
-  mConStr0([b.operator, b.exitAt === null ? mConStr1([]) : mConStr0([b.exitAt])]);
+  mConStr0([b.operator, b.exitAt === null ? mConStr1([]) : mConStr0([b.exitAt]), b.accepted]);
 export const slashRedeemer = (jobRef: OutRef, out: number): Data =>
   mConStr0([outRefToData(jobRef), out]);
 export const exitRedeemer = (out: number): Data => mConStr1([out]);
 export const withdrawRedeemer = (): Data => mConStr2([]);
+export const acceptRedeemer = (out: number): Data => mConStr3([out]);
 
 /** The job NFT name for a seed: blake2b-256 of the serialised reference. */
 export const jobName = (seed: OutRef): string => resolveDataHash(outRefToData(seed));
@@ -182,6 +184,7 @@ export function decodeBondDatum(cbor: string): BondDatum {
   return {
     operator: bytes(f[0]),
     exitAt: con(f[1]) === 0 ? int(f[1].fields![0]) : null,
+    accepted: (f[2]?.list ?? []).map(bytes),
   };
 }
 

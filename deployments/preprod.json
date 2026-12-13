@@ -29,8 +29,8 @@
     "ownerShare": "50"
   },
   "bonds": {
-    "hash": "cfea6ad7599deeb1e7e504bd5fc2fa99c6e317eeb44dfbedca88895b",
-    "address": "addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4",
+    "hash": "d4eacdf924344bc8e8e5862e0f3b4d95b64199a2081599975607347d",
+    "address": "addr_test1wr2w4n0eys6yhj8gukrzuremfk2mvsve5gyptxvh2crnglgg6jz5u",
     "exitDelay": "600000",
     "bondMin": "10000000"
   },

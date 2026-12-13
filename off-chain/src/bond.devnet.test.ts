@@ -16,7 +16,16 @@ import { resolveScriptHash } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
 import { hasBundledBlueprint } from "./blueprint.js";
-import { type BondConfig, bondAddress, bondScript, exitParts, lockBondParts, readBonds, withdrawBondParts } from "./bond.js";
+import {
+  acceptParts,
+  type BondConfig,
+  bondAddress,
+  bondScript,
+  exitParts,
+  lockBondParts,
+  readBonds,
+  withdrawBondParts,
+} from "./bond.js";
 import { Bot, storeAddress } from "./bot.js";
 import { resolveAnchor, rosterToData, type Roster, withdrawRedeemer } from "./data.js";
 import { onTurn } from "./decode.js";
@@ -108,6 +117,11 @@ const ADA = 1_000_000n;
       turns: { rosterPolicy, rosterName: SETTINGS_TOKEN_NAME, grace },
     });
     await submit(net, created.parts, owner);
+    // Both operators accept the job: only an accepted job can cost a bond.
+    for (const op of [a, b]) {
+      await submit(net, acceptParts(hb, config, { bond: (await bondOf(op))!.utxo, jobs: [created.name] }), op);
+      expect((await bondOf(op))!.datum.accepted).toEqual([created.name]);
+    }
 
     const store = (op: Actor) => storeAddress(op.keyHash, hb.networkId);
     const botFor = (op: Actor) =>

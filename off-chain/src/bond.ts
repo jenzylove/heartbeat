@@ -3,11 +3,15 @@
 // grace window, the bond of the operator who was on turn is slashed in that
 // same run: `owner_share`% of the penalty goes to the job's refund address,
 // tagged with the bond's output reference, and the late runner keeps the
-// rest. An operator leaves with Exit, then Withdraw after `exit_delay`.
+// rest. A bond is slashed only for jobs its operator accepted (Accept). An
+// operator leaves with Exit, then Withdraw after `exit_delay`.
 
 import { guard, output, type PartEntry, spend, type UTxO, validity } from "@meshsdk/core";
 
+import { pubKeyAddress, serializeAddressObj } from "@meshsdk/core";
+
 import {
+  acceptRedeemer,
   bondDatumToData,
   type BondDatum,
   decodeBondDatum,
@@ -43,7 +47,7 @@ const lovelaceOf = (u: UTxO) => BigInt(u.output.amount.find((a) => a.unit === "l
 /** Lock a bond for `operator` (a key hash). */
 export function lockBondParts(hb: Heartbeat, c: BondConfig, operator: string, lovelace: bigint): PartEntry[] {
   if (lovelace < c.bondMin) throw new Error("A bond starts at bond_min or more");
-  const datum: BondDatum = { operator, exitAt: null };
+  const datum: BondDatum = { operator, exitAt: null, accepted: [] };
   return [
     output({
       address: bondAddress(hb, c),
@@ -92,6 +96,7 @@ export function slashParts(
   const left = bond - take;
   const label = p.label ?? "bond";
   const continues = left >= c.bondMin;
+  if (!datum.accepted.includes(p.job.name)) throw new Error("This operator never accepted that job, so its bond cannot be slashed for it");
   return [
     spend.plutus({
       utxo: p.bond,
@@ -109,6 +114,15 @@ export function slashParts(
         value: { lovelace: left },
         datum: { type: "inline", data: bondDatumToData(datum) },
         label,
+      }),
+    // A closed out bond's remainder goes back to its operator (key address, no stake).
+    !continues &&
+      left > 0n &&
+      output({
+        address: operatorAddress(datum.operator, hb.networkId),
+        value: { lovelace: left < 1_000_000n ? 1_000_000n : left },
+        datum: { type: "inline", data: outRefToData(p.bond.input) },
+        label: `${label}-back`,
       }),
     toOwner > 0n &&
       output({
@@ -139,11 +153,37 @@ export function exitParts(
     output({
       address: p.bond.output.address,
       value: { lovelace: lovelaceOf(p.bond) },
-      datum: { type: "inline", data: bondDatumToData({ operator: datum.operator, exitAt }) },
+      datum: { type: "inline", data: bondDatumToData({ ...datum, exitAt }) },
       label: "bond-exit",
     }),
     guard.pubKey({ keyHash: datum.operator }),
     validity({ from: p.now, until: p.until }),
+  ];
+}
+
+/** The enterprise address of an operator key, where a closed out bond's remainder goes. */
+export function operatorAddress(operator: string, networkId: number): string {
+  return serializeAddressObj(pubKeyAddress(operator), networkId);
+}
+
+/** The operator accepts more turns jobs (by name): only these can ever cost its bond. */
+export function acceptParts(hb: Heartbeat, c: BondConfig, p: { bond: UTxO; jobs: string[] }): PartEntry[] {
+  const datum = decodeBondDatum(p.bond.output.plutusData!);
+  const accepted = [...new Set([...datum.accepted, ...p.jobs])];
+  return [
+    spend.plutus({
+      utxo: p.bond,
+      script: bondScript(hb, c),
+      datum: "inline",
+      redeemer: { data: (tx) => acceptRedeemer(tx.output("bond-accept")) },
+    }),
+    output({
+      address: p.bond.output.address,
+      value: { lovelace: lovelaceOf(p.bond) },
+      datum: { type: "inline", data: bondDatumToData({ ...datum, accepted }) },
+      label: "bond-accept",
+    }),
+    guard.pubKey({ keyHash: datum.operator }),
   ];
 }
 

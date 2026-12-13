@@ -18,7 +18,7 @@ import { writeFileSync } from "node:fs";
 import { MeshWallet, type PartEntry, TxBuilder, type UTxO } from "@meshsdk/core";
 import { SETTINGS_TOKEN_NAME, settingsScriptAddress } from "@contracts-library/meshjs";
 
-import { bondAddress, lockBondParts, readBonds } from "./bond.js";
+import { acceptParts, bondAddress, lockBondParts, readBonds } from "./bond.js";
 import type { Bot, Run } from "./bot.js";
 import { bondConfigOf, type Deployment, heartbeatOf, rosterOf } from "./deployment.js";
 import { DEVNET_PACE, PREPROD_PACE, setupDaoProposal, setupRosterChange } from "./fixtures.devnet.js";
@@ -182,6 +182,9 @@ export async function showcase(ctx: ShowcaseCtx, d: Deployment) {
   due += 5_000; // clear of the turn's edge
   const late = await vestingJob({ recipient, total: 4n * ADA, startTime: due - 60_000, releases: 1, interval: 60_000, turns: true });
   say(`A8 turns job ${late.name.slice(0, 16)} due ${new Date(due).toISOString()} in B's turn`);
+  // B accepts the job in its bond: only an accepted job can ever cost a bond.
+  const bBond = (await bondsAt()).find((x) => x.datum.operator === b.keyHash)!;
+  say(`A8 B accepts it: ${await submit(acceptParts(hb, bonds, { bond: bBond.utxo, jobs: [late.name] }), b)}`);
   record.A8 = { job: late.name, due, created: late.txHash };
 
   // A7: a roster change applied by the bot after its delay (a roster of its own).

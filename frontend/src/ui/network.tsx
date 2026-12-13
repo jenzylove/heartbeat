@@ -90,7 +90,8 @@ function Network() {
   const refused = jobs.filter((j) => j.verdict.state === "refused");
   const runs = history?.runs ?? [];
   const late = runs.filter((r) => r.late > 0);
-  const bonded = ops ? [...ops.bonds.values()].reduce((s, b) => s + b.lovelace, 0n) : null;
+  // A bond that is leaving no longer backs anything.
+  const bonded = ops ? [...ops.bonds.values()].filter((b) => !b.exiting).reduce((s, b) => s + b.lovelace, 0n) : null;
 
   return (
     <div className="network">
