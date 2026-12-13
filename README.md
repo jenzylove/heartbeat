@@ -55,7 +55,8 @@ grouped runs and their cost per job, operators, bonds, slashes) and the
 
 A Heartbeat operator runs around the clock on preprod, built from this
 repository's [`Dockerfile`](Dockerfile): it compiles the validators with the
-pinned Aiken and runs `just bot`, checking for due jobs every 20 seconds. Its
+pinned Aiken and runs `just bot`, checking for due jobs every 20 seconds
+through Demeter. Its
 address is
 [`addr_test1qqjzy0fg…28hf3q`](https://preprod.cardanoscan.io/address/addr_test1qqjzy0fgmmd293gzdhsd66awqhtkle9skdzs4hd8ymad03qqhn4nxma5uu6gpyl4mmmp4phpezendaz88ah264vx7aks28hf3q),
 so every run it makes, and every fee it earns, is on the explorer. It runs open
@@ -126,6 +127,24 @@ Operator A's 30 ADA bond: [2455de2e8d…](https://preprod.cardanoscan.io/transac
 | A6 DAO accepted, frozen, ended | pass | [6a4517de58…](https://preprod.cardanoscan.io/transaction/6a4517de58cb8a1fc7b87087e1321d42a3f5f692f50e78d9b3ed1966a91260fc), [af1947c138…](https://preprod.cardanoscan.io/transaction/af1947c138532f066b35351966876752860d9b1c4f00ba1b2408432d8360eb7f), [c80617eae9…](https://preprod.cardanoscan.io/transaction/c80617eae9a0727bafcac2a0af9dd02de7572b98ec25d722405430143b3a8cde) |
 | A7 settings applied after delay | pass | [1ccd5f13b0…](https://preprod.cardanoscan.io/transaction/1ccd5f13b0c78c33ed150b538569eee078396b71c5266ae61d7f638cce8475f5) |
 | A8 late operator slashed | pass, B's bond 20 to 15 ADA | [f242e721ef…](https://preprod.cardanoscan.io/transaction/f242e721efd17dffb94389596eeca17dcfe8d1ec059355dee477375a3dedd7ca) |
+
+### From the app, with Lace, run by the hosted operator
+
+On 2026-12-13 a Lace wallet on preprod used **Pay me every 2 minutes** in the
+app (`just frontend`, with a Demeter key). One signature created the job; the
+hosted operator then sent all three releases, and the wallet never signed again.
+
+| Step | Preprod transaction |
+| ---- | ------------------- |
+| Job created in the app, signed once in Lace | [4d0675c503…](https://preprod.cardanoscan.io/transaction/4d0675c50392eaf21b8adc84449abf3fe84b504e213941b3904986414ceeae63) |
+| Release 1, by the hosted operator | [8b6aa49279…](https://preprod.cardanoscan.io/transaction/8b6aa492791250e51a64fb6ad5148df7834eba4f2f69374a1937736022204109) |
+| Release 2 | [3ac0b4c886…](https://preprod.cardanoscan.io/transaction/3ac0b4c886b4dba78e27233577f4fed5f32cb0cf914f152e2f8f236c5e437ec7) |
+| Release 3 | [489511b4de…](https://preprod.cardanoscan.io/transaction/489511b4de842e24827f651aad130d356d4a3e10fd242ffc1f6edc5f774382da) |
+
+Release 1 ran about three minutes after it was due: the operator was then
+reading the chain through Koios's public tier, which was answering it with
+HTTP 429. It now reads through Demeter, and releases 2 and 3 ran within about
+a minute and a half of their due times.
 
 ### Deploy it yourself
 

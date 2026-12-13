@@ -85,7 +85,10 @@ jobs:
         run: |
           just build
           just test 2>&1 | tee /tmp/test.log
-          if grep -E "Tests .*skipped" /tmp/test.log | tail -1 | grep -q skipped; then
+          # `just test` runs the off-chain suite twice: once with no devnet
+          # (devnet tests skip by design), then against the devnet. The last
+          # summary is the devnet run, and it must skip nothing.
+          if grep -E "Tests " /tmp/test.log | tail -1 | grep -q skipped; then
             echo "Some devnet tests skipped"; exit 1
           fi
       - name: Keep the devnet log
