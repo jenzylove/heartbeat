@@ -23,6 +23,7 @@ type Live = {
   view: JobView;
   vesting: bigint | null;
   runs: RunRecord[];
+  runsRead: boolean;
   readAt: number;
 };
 
@@ -44,11 +45,11 @@ function useLiveJob(name: string) {
         const [[view], target] = await Promise.all([describeJobs(chain, [job], Date.now() + app.skew), vestingTarget(chain, job)]);
         const vesting = target ? BigInt(target.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0") : null;
         if (!on) return;
-        setLive((prev) => ({ view, vesting, runs: prev?.runs ?? [], readAt: Date.now() }));
+        setLive((prev) => ({ view, vesting, runs: prev?.runs ?? [], runsRead: prev?.runsRead ?? false, readAt: Date.now() }));
         // The run log is slower to read: it fills in after.
         if (chain.history) {
           const hist = await readHistory(chain, 12).catch(() => null);
-          if (on && hist) setLive((prev) => (prev ? { ...prev, runs: hist.runs.filter((r) => r.job === name).slice(0, 5) } : prev));
+          if (on && hist) setLive((prev) => (prev ? { ...prev, runs: hist.runs.filter((r) => r.job === name).slice(0, 5), runsRead: true } : prev));
         }
       } catch {
         // Read again on the next tick; the last good reading stays on screen.
@@ -160,7 +161,7 @@ export function JobMonitor({ compact = false }: { compact?: boolean }) {
               })}
             </ul>
           ) : (
-            <p className="mon__empty">{live ? "No run of this job in the latest blocks yet. The next one lands after the countdown." : "…"}</p>
+            <p className="mon__empty">{live?.runsRead ? "No run of this job in the latest blocks yet. The next one lands after the countdown." : "Reading the last runs from the chain…"}</p>
           )}
         </div>
       ) : null}

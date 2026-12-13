@@ -9,9 +9,7 @@ its vote, a settings change after its delay: each one waits until somebody
 sends a transaction.
 
 Today every team runs its own bot for that, on its own server, with its own
-keys, and someone on call when it stops. Hosted chain services are changing
-(Blockfrost stopped taking new accounts in December 2026), so many of those
-bots need rebuilding anyway.
+keys, and someone on call when it stops.
 
 ## The product
 
@@ -78,7 +76,7 @@ the owner sees why on the network page.
 - Vested tokens can only go to the recipient: an operator never holds them.
 - A late run is paid once, not once per missed period.
 - Every attack has a unit test, and `just test` prints the table.
-- No admin key over jobs or bonds. No token of our own.
+- No admin key over jobs. No token of our own. Turns mode reads its penalty from a roster that an admin can change after a delay; see the known limits.
 
 See `docs/THREAT_MODEL.md` and `docs/REVIEW.md`.
 

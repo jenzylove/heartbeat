@@ -90,7 +90,7 @@ just bot               # run due jobs until stopped
 
 ![Every beat on the landing page links a real preprod transaction](docs/img/proof.png)
 
-`just test` runs 189 Aiken checks, the off-chain tests, the frontend's type
+`just test` runs 189 Aiken checks (90 of them Heartbeat's own validator tests), the off-chain tests, the frontend's type
 check and a devnet smoke test, and prints the attack table from the test
 results: 27 attacks, each refused by a named test. The main ones:
 
@@ -211,6 +211,16 @@ Written down so nobody is surprised; each one is in
   planned releases.
 - **A bond locked already exiting can leave at any time.** The network page
   counts only bonds that are staying.
+- **The roster admin can change turns mode terms.** The penalty, the owner's
+  share, the turn length and the operator order live in the roster, which its
+  admin can change after a 2 minute apply delay, while an operator needs 10
+  minutes to exit. A slash reads the values at that moment. The next step is
+  to copy the terms into the bond when it accepts a job.
+- **Turns mode on preprod.** The hosted bot's bond is real and has accepted a
+  live job, but the hosted bot is not on the roster, so no live turn can
+  slash it. Slashing is proven on the devnet, in CI.
+- **The forwarder has no single address.** It is made per recipient, so it is
+  not in the table above; its address comes from the recipient's key.
 - **Preprod only.** Nothing is deployed on mainnet.
 
 ## Layout
@@ -277,7 +287,9 @@ What we hit with the official tools, for the teams that build them.
 - IOG [contracts library](https://github.com/input-output-hk/contracts-library)
   (Aiken modules and MeshJS builders, Apache-2.0), used unchanged
 - [Tx3](https://tx3.land): the bot builds runs from Heartbeat's own Tx3
-  protocol and the library's `.tx3` files
+  protocol and the library's `.tx3` files when a TRP server is set
+  (`TRP_URL`), as in CI against Dolos; the hosted bot builds the same runs
+  with MeshJS
 - Aiken, MeshJS, Yaci DevKit, Lace, and Blockfrost, Demeter or Koios as the
   provider
 

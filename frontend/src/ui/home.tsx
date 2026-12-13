@@ -305,6 +305,9 @@ function Attacks() {
       <h2 className="sx__title">
         Try it. <em>The chain says no.</em>
       </h2>
+      <p className="sx__sub">
+        Each of these is a test in the repository that runs on every push. The first two you can try yourself below, against the live job, with no wallet.
+      </p>
       <ul className="strike">
         {ATTACKS.map(([a, why], k) => (
           <li key={a} className="rv" style={{ ["--d" as string]: `${k * 90}ms` }}>

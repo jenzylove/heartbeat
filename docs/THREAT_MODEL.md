@@ -17,7 +17,9 @@ the test results.
 | Protocol cut | owed in the job, then the treasury | the treasury |
 
 Heartbeat never holds anyone's money outside these scripts. There is no pool,
-no token of its own and no admin key over jobs or bonds.
+no token of its own and no admin key over jobs. Bonds in turns mode follow the
+roster, and the roster admin can change its penalty and owner share after the
+apply delay; a slash reads the values live at that moment (known limit).
 
 ## 2. Who might attack
 
