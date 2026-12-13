@@ -50,7 +50,7 @@ const STAGE_TEXT: Record<Stage, string> = {
   building: "Building the transaction",
   signing: "Waiting for your wallet to sign",
   sending: "Sending it to the network",
-  confirming: "Waiting for the chain to show it",
+  confirming: "Sent. Waiting for the next block, usually 20 to 60 seconds on preprod",
 };
 
 export function StageLine({ stage }: { stage: Stage | null }) {

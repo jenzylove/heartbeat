@@ -31,7 +31,7 @@ const lovelaceOf = (u: UTxO) => u.output.amount.find((a) => a.unit === "lovelace
 export function PayMeScreen() {
   return (
     <div className="screen">
-      <SectionTitle index="A3" sub="Sign once. A bot pays you 3 ADA every 2 minutes, three times, and earns its fee only by doing it.">
+      <SectionTitle index="A3" sub="Sign once. 9 ADA vest to you over 6 minutes, and a bot claims what has vested every 2 minutes. It earns its fee only by doing it.">
         Pay me every 2 minutes
       </SectionTitle>
       <Needs wallet>
@@ -134,9 +134,7 @@ function PayMe() {
           </div>
           <div>
             <dt>Paid back</dt>
-            <dd>
-              {ada(PAY_ME.perRelease)} × {PAY_ME.releases}
-            </dd>
+            <dd>{PAY_ME.releases} claims, all of it</dd>
           </div>
           <div>
             <dt>Bot budget</dt>
@@ -200,6 +198,12 @@ function PayMe() {
           );
         })}
       </ol>
+      {releases.length > 0 ? (
+        <p className="muted small">
+          {ada(releases.reduce((t, r) => t + BigInt(r.lovelace), 0n))} of 9 ADA received. Each claim pays everything vested at that
+          moment, so a late claim carries more and the next one less.
+        </p>
+      ) : null}
       {saved.refund ? (
         <p>
           The job closed and {ada(saved.refund.lovelace)} of unused budget came back in <TxLink hash={saved.refund.txHash} />.

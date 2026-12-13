@@ -89,7 +89,8 @@ function Cheats() {
   if (jobs.length === 0) {
     return (
       <div className="empty stack">
-        <p>There is no open vesting job to try this on.</p>
+        <p>The cheat test needs a vesting job that is still running, and none is open right now.</p>
+        <p className="muted">Start the 2 minute demo, then come back here while its releases are pending. Nothing you try here is sent.</p>
         <button className="btn" onClick={() => app.go("payme")}>
           Start one: pay me every 2 minutes
         </button>

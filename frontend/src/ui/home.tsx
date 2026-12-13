@@ -14,17 +14,17 @@ const BEATS: { label: string; line: string; hash: string }[] = [
   },
   {
     label: "Release 1",
-    line: "The hosted bot paid the recipient 3 ADA.",
+    line: "The hosted bot claimed what had vested: 3.975 ADA.",
     hash: "8b6aa492791250e51a64fb6ad5148df7834eba4f2f69374a1937736022204109",
   },
   {
     label: "Release 2",
-    line: "Two minutes later, 3 ADA more.",
+    line: "Two minutes later, 2.80 ADA more.",
     hash: "3ac0b4c886b4dba78e27233577f4fed5f32cb0cf914f152e2f8f236c5e437ec7",
   },
   {
     label: "Release 3",
-    line: "The last 3 ADA. Nobody signed again.",
+    line: "The last 2.225 ADA, 9 in all. Nobody signed again.",
     hash: "489511b4de842e24827f651aad130d356d4a3e10fd242ffc1f6edc5f774382da",
   },
   {
