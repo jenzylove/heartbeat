@@ -4,6 +4,8 @@
 
 **Your contracts, on time, without servers.**
 
+![Heartbeat: a shared network of bots for Cardano, live on preprod](docs/img/hero.png)
+
 Cardano contracts cannot act on their own. Every vesting payout, DAO stage
 change and settings update needs someone to send a transaction, and today each
 protocol runs its own bot for that. Heartbeat is one shared network of bots
@@ -72,6 +74,8 @@ just bot               # run due jobs until stopped
 ```
 
 ## Proof
+
+![Every beat on the landing page links a real preprod transaction](docs/img/proof.png)
 
 `just test` runs 183 Aiken checks, the off-chain tests, the frontend's type
 check and a devnet smoke test, and prints the attack table from the test
