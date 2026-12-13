@@ -47,7 +47,7 @@ function useLiveJob(name: string) {
         setLive((prev) => ({ view, vesting, runs: prev?.runs ?? [], readAt: Date.now() }));
         // The run log is slower to read: it fills in after.
         if (chain.history) {
-          const hist = await readHistory(chain, 25).catch(() => null);
+          const hist = await readHistory(chain, 12).catch(() => null);
           if (on && hist) setLive((prev) => (prev ? { ...prev, runs: hist.runs.filter((r) => r.job === name).slice(0, 5) } : prev));
         }
       } catch {

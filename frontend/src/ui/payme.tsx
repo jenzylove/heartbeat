@@ -33,7 +33,7 @@ export function PayMeScreen() {
   const app = useApp();
   return (
     <div className="screen">
-      <SectionTitle index="A3" sub="Sign once. 9 ADA vest to you over 6 minutes, and a bot claims what has vested every 2 minutes. It earns its fee only by doing it.">
+      <SectionTitle index="01" sub="Sign once. 9 ADA vest to you over 6 minutes, and a bot claims what has vested every 2 minutes. It earns its fee only by doing it.">
         Pay me every 2 minutes
       </SectionTitle>
       <Needs>{app.wallet ? <PayMe /> : <PayMePreview />}</Needs>

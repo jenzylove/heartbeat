@@ -100,8 +100,11 @@ export async function readHistory(chain: Chain, count = 15): Promise<History> {
   if (!hb || !d || !chain.history) return { runs: [], slashes: [] };
 
   const runs: RunRecord[] = [];
-  for (const t of await recentTxs(chain, hb.jobAddress, count)) {
-    const u = await txUtxos(chain, t.tx_hash);
+  // Read every transaction's inputs at once; one by one is slow on a public relay.
+  const jobTxs = await recentTxs(chain, hb.jobAddress, count);
+  const jobUtxos = await Promise.all(jobTxs.map((t) => txUtxos(chain, t.tx_hash)));
+  for (const [k, t] of jobTxs.entries()) {
+    const u = jobUtxos[k];
     const spentScripts = new Set(u.inputs.map((i) => scriptHashOf(i.address)).filter(Boolean) as string[]);
     const jobInputs = u.inputs.filter((i) => isJobInput(hb, i));
     const fee = jobInputs.length > 0 ? await txFee(chain, t.tx_hash) : null;
