@@ -16,6 +16,17 @@ export function Pulse({ beat = true, className = "" }: { beat?: boolean; classNa
   );
 }
 
+/** The mark: an H whose crossbar is a heartbeat. */
+export function Logo({ className = "" }: { className?: string }) {
+  return (
+    <svg className={`logo ${className}`} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="8" className="logo__bg" />
+      <path d="M8 6.5v19M24 6.5v19" className="logo__bars" />
+      <polyline points="8,16 11.5,16 13.5,10 16.5,22.5 19.5,11.5 21.5,16 24,16" className="logo__beat" />
+    </svg>
+  );
+}
+
 /** A transaction hash: an explorer link on preprod, the hash alone on a devnet. */
 export function TxLink({ hash, label }: { hash: string; label?: string }) {
   const { chain } = useApp();

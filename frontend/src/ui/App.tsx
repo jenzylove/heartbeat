@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent as ReactMouseEvent, useEffect, useRef, useState } from "react";
 
 import { plainError } from "../lib/errors";
 import { ada, short } from "../lib/format";
 import { installedWallets, lovelaceIn } from "../lib/wallet";
 import { CheatScreen } from "./cheat";
-import { Pulse } from "./common";
+import { Logo, Pulse } from "./common";
 import { CreateScreen } from "./create";
 import { HomeScreen } from "./home";
 import { MyJobsScreen } from "./myjobs";
@@ -45,7 +45,7 @@ function Shell() {
               go("home");
             }}
           >
-            <Pulse />
+            <Logo />
             <span className="brand__name">heartbeat</span>
           </a>
           <span className={`net net--${chain?.name ?? "preprod"}`} title="The network this page reads and writes">
@@ -74,11 +74,60 @@ function Shell() {
         {route === "network" && <NetworkScreen />}
         {route === "cheat" && <CheatScreen />}
       </main>
-      <footer className="foot">
-        <Pulse beat={false} />
-        <p>Paid only when the contract moves. Test ADA only, nothing here touches mainnet.</p>
-      </footer>
+      <Footer />
     </>
+  );
+}
+
+const REPO = "https://github.com/jenzylove/heartbeat";
+const ADDR = "https://preprod.cardanoscan.io/address/";
+
+function Footer() {
+  const { go } = useApp();
+  const to = (r: Route) => (e: ReactMouseEvent) => {
+    e.preventDefault();
+    go(r);
+  };
+  return (
+    <footer className="foot2">
+      <div className="foot2__top">
+        <div className="foot2__brand">
+          <div className="brand">
+            <Logo />
+            <span className="brand__name">heartbeat</span>
+          </div>
+          <p>Contracts that keep time. A bot is paid only when your contract moves.</p>
+          <p className="muted small">Preprod test network. Test ADA only, nothing here touches mainnet.</p>
+        </div>
+        <nav className="foot2__col" aria-label="App">
+          <h4>App</h4>
+          <a href="#/payme" onClick={to("payme")}>Pay me every 2 minutes</a>
+          <a href="#/create" onClick={to("create")}>Create a job</a>
+          <a href="#/jobs" onClick={to("jobs")}>My jobs</a>
+          <a href="#/network" onClick={to("network")}>Network</a>
+          <a href="#/cheat" onClick={to("cheat")}>Cheat test</a>
+        </nav>
+        <nav className="foot2__col" aria-label="Build">
+          <h4>Build</h4>
+          <a href={REPO} target="_blank" rel="noreferrer">Source code</a>
+          <a href={`${REPO}/blob/main/spec/heartbeat.md`} target="_blank" rel="noreferrer">Protocol spec</a>
+          <a href={`${REPO}/blob/main/docs/THREAT_MODEL.md`} target="_blank" rel="noreferrer">Threat model</a>
+          <a href={`${REPO}/blob/main/docs/REVIEW.md`} target="_blank" rel="noreferrer">Security review</a>
+          <a href={`${REPO}/actions/workflows/ci.yml`} target="_blank" rel="noreferrer">Tests (CI)</a>
+        </nav>
+        <nav className="foot2__col" aria-label="Contracts on preprod">
+          <h4>On preprod</h4>
+          <a className="mono" href={`${ADDR}addr_test1wp8s5m5kf2ju6k6cxtkqv3wrx5u3tyuw89c02pywmshc27g3s96uu`} target="_blank" rel="noreferrer">Job script ↗</a>
+          <a className="mono" href={`${ADDR}addr_test1wr8756khtxw7av08u5zt6h7zl2vudccha66ym7lde2ygjkcmjyxj4`} target="_blank" rel="noreferrer">Bonds ↗</a>
+          <a className="mono" href={`${ADDR}addr_test1wr6q6drswnl0m2vgglaux5sn7s646mftu45qtghg0d69tygl4ydza`} target="_blank" rel="noreferrer">Roster ↗</a>
+          <a className="mono" href={`${ADDR}addr_test1qqjzy0fgmmd293gzdhsd66awqhtkle9skdzs4hd8ymad03qqhn4nxma5uu6gpyl4mmmp4phpezendaz88ah264vx7aks28hf3q`} target="_blank" rel="noreferrer">Hosted bot ↗</a>
+        </nav>
+      </div>
+      <p className="foot2__credit">
+        Built on IOG's contracts library, Aiken, MeshJS and Tx3, for the Cardano DevX Hackathon 2026 by Jennifer Eze.
+      </p>
+      <div className="foot2__word" aria-hidden="true">heartbeat</div>
+    </footer>
   );
 }
 
