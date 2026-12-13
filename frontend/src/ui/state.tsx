@@ -8,8 +8,8 @@ import { type Chain, connectChain } from "../lib/chain";
 import { plainError } from "../lib/errors";
 import { connectCip30, connectTestWallet, type Wallet } from "../lib/wallet";
 
-export type Route = "home" | "payme" | "create" | "jobs" | "network" | "cheat";
-export const ROUTES: Route[] = ["home", "payme", "create", "jobs", "network", "cheat"];
+export type Route = "home" | "teams" | "payme" | "create" | "jobs" | "network" | "cheat";
+export const ROUTES: Route[] = ["home", "teams", "payme", "create", "jobs", "network", "cheat"];
 
 type ChainState = { status: "loading" } | { status: "ready"; chain: Chain } | { status: "failed"; message: string };
 
