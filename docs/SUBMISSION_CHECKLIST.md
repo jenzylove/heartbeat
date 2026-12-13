@@ -5,7 +5,7 @@ An item that exists in code but has not been checked live says so.
 
 - [x] 1a. First commit is the untouched cardano-init project (e956068)
 - [x] 1b. The product uses ContractsLibrary: Aiken modules as a dependency, the vesting, DAO and settings validators unchanged, the MeshJS builders vendored in `off-chain/vendor/`
-- [x] 2. `just build` and `just test` pass, including the devnet end to end test and our own validator tests (clean clone of 181ca55, Dec 11: 183 Aiken checks, 24 of 24 attacks refused, 20 of 20 off-chain and devnet tests)
+- [x] 2. `just build` and `just test` pass, including the devnet end to end test and our own validator tests (CI on every push, Dec 13: 189 Aiken checks, 27 of 27 attacks refused, every off-chain and devnet test passing)
 - [x] 3. Validators on preprod, with script addresses and policy IDs in the README (deployed Dec 11 21:31 UTC, 3ac3fe7)
 - [x] 4. Frontend runs on preprod with one command (`just frontend`), with `.env.example` and the judge's own key: checked live on Dec 13 with a Demeter key (on a fresh clone it now builds the validators first). Koios's public tier is refused by browsers (no CORS header), so the docs ask for a Demeter or Blockfrost key
 - [x] 5. Pitch showing profitability: `docs/pitch.pdf` (source `docs/PITCH.md`)
@@ -16,4 +16,5 @@ An item that exists in code but has not been checked live says so.
 - [x] 10. README names the team and gives an overview
 - [x] 11. CI runs `just build` and `just test` on every push, the Yaci devnet end to end and the Dolos Tx3 tests included, and fails on any skipped devnet test
 - [x] 12. A hosted operator runs around the clock on preprod (Railway, built from the `Dockerfile`)
-- [ ] 13. A4 cheat test refused, checked in the app on preprod
+- [x] 13. A4 cheat test refused, checked in the hosted app on preprod with no wallet, against the live demo job (Dec 13, docs/img/cheat.png)
+- [x] 14. Hosted app: https://heartbeat-cardano.vercel.app, chain reads through a server side relay, no key in the page (Dec 13)

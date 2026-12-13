@@ -4,7 +4,9 @@
 
 **Your contracts, on time, run by a shared network of bots.**
 
-![Heartbeat: a shared network of bots for Cardano, live on preprod](docs/img/hero.png)
+**Live app: [heartbeat-cardano.vercel.app](https://heartbeat-cardano.vercel.app)**, on Cardano preprod. No wallet needed to look around: a real job runs on the front page, and the cheat test works without signing anything.
+
+![Heartbeat: the front page with a live job read from preprod](docs/img/hero.png)
 
 Cardano contracts cannot act on their own. Every vesting payout, DAO stage
 change and settings update needs someone to send a transaction, and today each
@@ -43,6 +45,16 @@ Every rule, and the attack each one stops, is in
 [`docs/REVIEW.md`](docs/REVIEW.md).
 
 ## Try it
+
+Open [heartbeat-cardano.vercel.app](https://heartbeat-cardano.vercel.app). Without a wallet you can:
+
+- watch a **live job**: job [`3343fb4fcf…`](https://preprod.cardanoscan.io/transaction/c0ed682162598384875fd5180b62f19131e505d34ad309d11482f6c093367b43) pays a test wallet about 1.5 ADA every 10 minutes until Dec 21 2026. The front page reads its budget, the vesting left, the countdown and the last runs from the chain;
+- run the **cheat test** against it: the cheating transaction is built from a public address against the live chain, every script runs, nothing is signed or sent;
+- read **For teams**: how a team uses it without an account, with a cost calculator from the measured fees.
+
+With Lace on Preprod and test ADA from the [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet), **Pay me every 2 minutes** and **Create a job** take one signature.
+
+The hosted app reads the chain through a small relay ([`frontend/hosting/api/chain.js`](frontend/hosting/api/chain.js)) that keeps the provider key on the server. To run it locally instead:
 
 ```bash
 cp frontend/.env.example frontend/.env.local   # a Demeter preprod key (or an existing Blockfrost one)
@@ -141,7 +153,7 @@ Operator A's 30 ADA bond there: [2455de2e8d…](https://preprod.cardanoscan.io/t
 | Test | Result | Preprod transactions |
 | ---- | ------ | -------------------- |
 | A3 three releases, no signature | pass | [fbf89f4739…](https://preprod.cardanoscan.io/transaction/fbf89f4739ff4f03d9fc49998d88dc77b89212bfc54ef3b31b9b153862dbeb73), [7486a571a5…](https://preprod.cardanoscan.io/transaction/7486a571a569e4514e7cc9626681ac1f570267dce10cb5920bc609d228bb1b4d), [94ffdfd7c6…](https://preprod.cardanoscan.io/transaction/94ffdfd7c6d387c905383c529d743f7d19ad802568b4eec5a585044825c1f260) |
-| A4 cheat test refused | to be run in the app with Lace | |
+| A4 cheat test refused | pass, in the hosted app with no wallet: "keep the money" refused by the forwarder, "run it early" refused as not due ([screenshot](docs/img/cheat.png)) | built and evaluated against job `3343fb4fcf…`, never sent |
 | A5 grouped run | pass, 5 jobs in one transaction, 0.260 ADA network fee a job (0.527 alone) | [b42d045f20…](https://preprod.cardanoscan.io/transaction/b42d045f20340c70a685436b29cde89c5aaf037bfe2eb6366cbfdc21006fdb57) |
 | A6 DAO accepted, frozen, ended | pass | [6a4517de58…](https://preprod.cardanoscan.io/transaction/6a4517de58cb8a1fc7b87087e1321d42a3f5f692f50e78d9b3ed1966a91260fc), [af1947c138…](https://preprod.cardanoscan.io/transaction/af1947c138532f066b35351966876752860d9b1c4f00ba1b2408432d8360eb7f), [c80617eae9…](https://preprod.cardanoscan.io/transaction/c80617eae9a0727bafcac2a0af9dd02de7572b98ec25d722405430143b3a8cde) |
 | A7 settings applied after delay | pass | [1ccd5f13b0…](https://preprod.cardanoscan.io/transaction/1ccd5f13b0c78c33ed150b538569eee078396b71c5266ae61d7f638cce8475f5) |
