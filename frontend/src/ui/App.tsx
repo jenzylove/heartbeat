@@ -123,9 +123,13 @@ function Footer() {
           <a className="mono" href={`${ADDR}addr_test1qqjzy0fgmmd293gzdhsd66awqhtkle9skdzs4hd8ymad03qqhn4nxma5uu6gpyl4mmmp4phpezendaz88ah264vx7aks28hf3q`} target="_blank" rel="noreferrer">Hosted bot ↗</a>
         </nav>
       </div>
-      <p className="foot2__credit">
-        Built on IOG's contracts library, Aiken, MeshJS and Tx3, for the Cardano DevX Hackathon 2026 by Jennifer Eze.
-      </p>
+      <div className="foot2__credit">
+        <p>© 2026 Heartbeat</p>
+        <p className="foot2__live">
+          <span className="h3__dot" /> Live on preprod
+          <a href={REPO} target="_blank" rel="noreferrer">GitHub ↗</a>
+        </p>
+      </div>
       <div className="foot2__word" aria-hidden="true">heartbeat</div>
     </footer>
   );
