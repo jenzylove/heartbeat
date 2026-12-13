@@ -53,7 +53,7 @@ const STEPS: [string, string][] = [
   ["Lock a budget", "Name the contract, the step and how often. Sign once."],
   ["Any bot can run it", "When the step is due, bots race to send it."],
   ["The chain checks", "The fee pays out only if your contract moves in the same transaction."],
-  ["No move, no pay", "A late bot loses part of its bond, and you get a share."],
+  ["Miss a turn, pay for it", "Bots accept jobs and take turns. A late one loses part of its bond, and you get a share."],
 ];
 
 const ATTACKS: [string, string][] = [
@@ -62,7 +62,7 @@ const ATTACKS: [string, string][] = [
   ["Keep the released money", "every token goes to the recipient"],
   ["Claim in crumbs to farm fees", "all that vested, or nothing"],
   ["Take more than the fee", "the budget drops by the fee only"],
-  ["Slash an honest bot", "needs a late run, after grace"],
+  ["Frame an honest bot", "only a late turn on a job it accepted costs its bond"],
 ];
 
 const FAQ: [string, string][] = [
@@ -348,7 +348,7 @@ function Numbers() {
     <section className="nums">
       <div className="rv">
         <p className="nums__v">
-          <Count to={24} />
+          <Count to={27} />
         </p>
         <p className="nums__k">attacks refused by tests</p>
       </div>
