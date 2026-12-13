@@ -3840,3 +3840,23 @@ textarea {
     animation: none;
   }
 }
+
+/* hero is full screen: edge to edge, full viewport height, header floats over it */
+.h6 {
+  width: 100vw;
+  max-width: none;
+  margin-left: calc(50% - 50vw);
+  margin-top: calc(-1 * var(--h6-top, 0px));
+  padding: 0;
+}
+.h6__frame {
+  min-height: 100svh;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.h6__in {
+  max-width: 1320px;
+  padding-top: 130px;
+  padding-bottom: 110px;
+}
