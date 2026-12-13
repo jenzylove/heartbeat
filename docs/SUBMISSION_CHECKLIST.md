@@ -18,3 +18,4 @@ An item that exists in code but has not been checked live says so.
 - [x] 12. A hosted operator runs around the clock on preprod (Railway, built from the `Dockerfile`)
 - [x] 13. A4 cheat test refused, checked in the hosted app on preprod with no wallet, against the live demo job (Dec 13, docs/img/cheat.png)
 - [x] 14. Hosted app: https://heartbeat-cardano.vercel.app, chain reads through a server side relay, no key in the page (Dec 13)
+- [x] 15. MIT license, repo public, description, homepage and topics set on GitHub (Dec 13)
