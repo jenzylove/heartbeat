@@ -138,52 +138,83 @@ function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="eb">{children}</p>;
 }
 
+/** Real figures from this build, drifting behind the hero. */
+const FLOAT: [string, string, string][] = [
+  ["tx 8eaa4b25", "6%", "6%"],
+  ["0.260 ADA a run", "36%", "5%"],
+  ["27 attacks refused", "80%", "9%"],
+  ["fee 1 ADA", "90%", "44%"],
+  ["every 10 min", "60%", "86%"],
+];
+
 function Hero() {
   const { go } = useApp();
   return (
-    <section className="h4">
-      <div className="h4__copy">
-        <p className="h4__kicker">
-          <span className="h4__dot" /> Automation for Cardano contracts · live on preprod
-        </p>
-        <h1 className="h4__title">
-          Your contracts,
-          <br />
-          <em>right on time.</em>
-        </h1>
-        <p className="h4__sub">
-          Vesting payouts, DAO votes and settings changes run themselves. You lock a budget once; a shared network of bots does
-          the work, and a bot is paid only when the chain sees your contract move.
-        </p>
-        <div className="h4__cta">
-          <button className="pill pill--light" onClick={() => go("teams")}>
-            See how teams use it <span aria-hidden="true">→</span>
-          </button>
-          <button className="pill pill--line" onClick={() => go("network")}>
-            Watch the network
-          </button>
+    <section className="h6">
+      <div className="h6__frame">
+        <div className="h6__float" aria-hidden="true">
+          {FLOAT.map(([t, x, y], k) => (
+            <span key={t} style={{ left: x, top: y, animationDelay: `${k * -1.6}s` }}>
+              {t}
+            </span>
+          ))}
         </div>
-        <dl className="h4__facts">
-          <div>
-            <dt>Fee only when</dt>
-            <dd>the contract moves</dd>
+        <div className="h6__in">
+          <div className="h6__copy">
+            <p className="h6__kicker">
+              <span className="h6__dot" /> Live on Cardano preprod
+            </p>
+            <h1 className="h6__title">
+              Contracts that <em>keep their own time.</em>
+            </h1>
+            <p className="h6__sub">
+              Vesting payouts, DAO votes and settings changes, each done the moment it is due. Lock a budget once. A shared
+              network of bots does the work, and gets paid only when the chain confirms it.
+            </p>
+            <div className="h6__cta">
+              <button className="gp gp--main" onClick={() => go("create")}>
+                Start a job <i aria-hidden="true">→</i>
+              </button>
+              <a className="gp gp--line" href="#live">
+                Watch one run live <i aria-hidden="true">↓</i>
+              </a>
+            </div>
           </div>
-          <div>
-            <dt>Recipient signs</dt>
-            <dd>never again</dd>
+          <div className="h6__art" aria-hidden="true">
+            <Orb className="h6__orb" />
           </div>
-          <div>
-            <dt>Account needed</dt>
-            <dd>none</dd>
-          </div>
-        </dl>
+        </div>
+        <div className="h6__foot">
+          <span>
+            Bot paid only when the contract moves
+          </span>
+          <span>
+            Built on IOG's contracts library
+          </span>
+          <span>
+            <b>27</b> attacks refused by tests
+          </span>
+        </div>
       </div>
-      <div className="h4__art">
-        <JobMonitor />
-        <p className="h4__note">
-          A real job, read from the chain as you watch. It pays a test wallet every 10 minutes until Dec 21.
+    </section>
+  );
+}
+
+/** One real job on preprod, read from the chain as you watch. */
+function Live() {
+  return (
+    <section className="sx live" id="live">
+      <div className="live__copy">
+        <Eyebrow>Running now</Eyebrow>
+        <h2 className="sx__title">
+          Watch a job <em>run, live.</em>
+        </h2>
+        <p className="sx__sub">
+          This job pays a test wallet about 1.5 ADA every 10 minutes until Dec 21. No one signs anything. When the countdown ends,
+          a bot sends the payment and takes its 1 ADA fee, and the run appears in the list with a link to the explorer.
         </p>
       </div>
+      <JobMonitor />
     </section>
   );
 }
@@ -324,8 +355,8 @@ function Proof() {
         <svg viewBox={`0 0 ${W} 96`} preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="ecg-g" x1="0" x2="1">
-              <stop offset="0" stopColor="#ff4f1f" />
-              <stop offset="1" stopColor="#ff9f1c" />
+              <stop offset="0" stopColor="#0b9a63" />
+              <stop offset="1" stopColor="#34d399" />
             </linearGradient>
           </defs>
           <polyline className="ecg__base" points={pts.join(" ")} />
@@ -517,6 +548,7 @@ export function HomeScreen() {
   return (
     <div className="land3">
       <Hero />
+      <Live />
       {chain && !chain.hb ? <p className="notice notice--info">Heartbeat is not deployed on this network yet.</p> : null}
       <Statement />
       <Uses />

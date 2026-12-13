@@ -8,7 +8,7 @@
   padding: 26px 26px 22px;
   overflow: hidden;
   isolation: isolate;
-  box-shadow: 0 40px 80px -40px rgba(11, 18, 32, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
 }
 .mon::before {
   /* a faint monitor grid */
@@ -30,7 +30,7 @@
   right: -140px;
   top: -160px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 79, 31, 0.22), transparent 65%);
+  background: radial-gradient(circle, rgba(61, 220, 151, 0.22), transparent 65%);
 }
 
 .mon__top {
@@ -47,29 +47,29 @@
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 0.7rem;
-  color: #c9d1dd;
+  color: #cdd5d0;
 }
 .mon__live i {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--signal);
-  box-shadow: 0 0 0 0 rgba(255, 79, 31, 0.6);
+  background: #3ddc97;
+  box-shadow: 0 0 0 0 rgba(61, 220, 151, 0.6);
   animation: monPing 2.2s infinite;
 }
 @keyframes monPing {
   0% {
-    box-shadow: 0 0 0 0 rgba(255, 79, 31, 0.6);
+    box-shadow: 0 0 0 0 rgba(61, 220, 151, 0.6);
   }
   70% {
-    box-shadow: 0 0 0 10px rgba(255, 79, 31, 0);
+    box-shadow: 0 0 0 10px rgba(61, 220, 151, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 79, 31, 0);
+    box-shadow: 0 0 0 0 rgba(61, 220, 151, 0);
   }
 }
 .mon__id {
-  color: #7d8799;
+  color: #7f8a84;
 }
 
 /* the countdown */
@@ -92,12 +92,12 @@
 }
 .mon__ring-fg {
   fill: none;
-  stroke: var(--signal);
+  stroke: #3ddc97;
   stroke-width: 6;
   stroke-linecap: round;
   stroke-dasharray: 1;
   transition: stroke-dashoffset 1s linear;
-  filter: drop-shadow(0 0 6px rgba(255, 79, 31, 0.6));
+  filter: drop-shadow(0 0 6px rgba(61, 220, 151, 0.6));
 }
 .mon__count {
   display: grid;
@@ -107,7 +107,7 @@
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 0.68rem;
-  color: #7d8799;
+  color: #7f8a84;
   margin: 0;
 }
 .mon__count strong {
@@ -120,7 +120,7 @@
 }
 .mon__sub {
   font-size: 0.86rem;
-  color: #aab3c2;
+  color: #a9b2ad;
 }
 
 /* the path: budget, bot, contract, wallet */
@@ -151,8 +151,8 @@
   width: 60px;
   height: 8px;
   border-radius: 8px;
-  background: linear-gradient(90deg, transparent, var(--signal), #ffd2bf);
-  filter: blur(0.5px) drop-shadow(0 0 8px rgba(255, 79, 31, 0.9));
+  background: linear-gradient(90deg, transparent, #3ddc97, #d1fae5);
+  filter: blur(0.5px) drop-shadow(0 0 8px rgba(61, 220, 151, 0.9));
   animation: monRail 2.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
   opacity: 0.85;
 }
@@ -201,8 +201,8 @@
     box-shadow: none;
   }
   12% {
-    border-color: var(--signal);
-    box-shadow: 0 0 0 5px rgba(255, 79, 31, 0.18), 0 0 14px rgba(255, 79, 31, 0.7);
+    border-color: #3ddc97;
+    box-shadow: 0 0 0 5px rgba(61, 220, 151, 0.18), 0 0 14px rgba(61, 220, 151, 0.7);
   }
 }
 .mon__node--wallet .mon__dot {
@@ -225,12 +225,12 @@
 }
 .mon__ns {
   font-size: 0.74rem;
-  color: #7d8799;
+  color: #7f8a84;
   line-height: 1.3;
 }
 .mon__nv {
   font-size: 0.76rem;
-  color: #ffb79c;
+  color: #8ff0c4;
   margin-top: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -259,7 +259,7 @@
   align-items: baseline;
   padding: 8px 0;
   font-size: 0.82rem;
-  color: #c9d1dd;
+  color: #cdd5d0;
   border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
   animation: monIn 0.6s ease both;
 }
@@ -267,20 +267,20 @@
   color: #fff;
 }
 .mon__log a {
-  color: #ffb79c;
+  color: #8ff0c4;
   text-decoration: none;
 }
 .mon__log a:hover {
   text-decoration: underline;
 }
 .mon__late {
-  color: #7d8799;
+  color: #7f8a84;
   font-size: 0.76rem;
 }
 .mon__empty {
   margin-top: 8px;
   font-size: 0.84rem;
-  color: #8d97a8;
+  color: #8c968f;
 }
 @keyframes monIn {
   from {
