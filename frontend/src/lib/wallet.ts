@@ -170,6 +170,30 @@ export async function testWalletFrom(chain: Chain, words: string[]): Promise<Wal
   };
 }
 
+/**
+ * A watch only wallet over a public address: it can read UTxOs and build a
+ * transaction, never sign one. The cheat test uses it so a visitor with no
+ * wallet can still see the scripts refuse a cheat.
+ */
+export async function watchOnly(chain: Chain, address: string, label: string): Promise<Wallet> {
+  const wallet = new MeshWallet({
+    networkId: chain.networkId,
+    fetcher: chain.provider,
+    submitter: chain.provider,
+    key: { type: "address", address },
+  });
+  await wallet.init();
+  return {
+    id: "watch",
+    label,
+    payer: wallet,
+    address,
+    keyHash: keyHashOf(address),
+    test: false,
+    utxos: async () => chain.provider.fetchAddressUTxOs(address),
+  };
+}
+
 export function forgetTestWallet() {
   sessionStorage.removeItem(TEST_KEY);
 }

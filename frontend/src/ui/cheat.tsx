@@ -8,7 +8,9 @@ import { type CheatResult, cheatKeepMoney, cheatRunEarly } from "../lib/actions"
 import { plainError } from "../lib/errors";
 import { ada, countdown, short } from "../lib/format";
 import { describeJobs, type JobView, readJobs } from "../lib/jobs";
+import { type Wallet, watchOnly } from "../lib/wallet";
 import { Needs, Notice, SectionTitle } from "./common";
+import { DEMO_JOB, HOSTED_BOT } from "./monitor";
 import { useApp } from "./state";
 
 type Cheat = "keep" | "early";
@@ -29,10 +31,10 @@ const CHEATS: { id: Cheat; title: string; what: string }[] = [
 export function CheatScreen() {
   return (
     <div className="screen">
-      <SectionTitle index="05" sub="Try to cheat a live job from your wallet. Nothing is sent: building the transaction runs every script on the chain's rules, and you see why they say no.">
+      <SectionTitle index="05" sub="Try to cheat a live job. No wallet needed: the cheating transaction is built against the real chain, every script runs, and you see why they say no. Nothing is signed or sent.">
         Cheat test
       </SectionTitle>
-      <Needs wallet>
+      <Needs>
         <Cheats />
       </Needs>
     </div>
@@ -42,7 +44,18 @@ export function CheatScreen() {
 function Cheats() {
   const app = useApp();
   const chain = app.chain!;
-  const wallet = app.wallet!;
+  const [watch, setWatch] = useState<Wallet | null>(null);
+  useEffect(() => {
+    if (app.wallet) return;
+    let on = true;
+    void watchOnly(chain, HOSTED_BOT, "a public practice address")
+      .then((w) => on && setWatch(w))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [chain, app.wallet]);
+  const wallet = app.wallet ?? watch;
   const [jobs, setJobs] = useState<JobView[] | null>(null);
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState<Cheat | null>(null);
@@ -50,11 +63,12 @@ function Cheats() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!wallet) return;
     try {
       const all = await describeJobs(chain, await readJobs(chain), Date.now() + app.skew);
       const vesting = all
         .filter((v) => v.kind === "vesting" && v.verdict.state !== "refused")
-        .sort((a, b) => Number(b.ownerKey === wallet.keyHash) - Number(a.ownerKey === wallet.keyHash) || a.due - b.due);
+        .sort((a, b) => Number(b.name === DEMO_JOB) - Number(a.name === DEMO_JOB) || Number(b.ownerKey === wallet.keyHash) - Number(a.ownerKey === wallet.keyHash) || a.due - b.due);
       setJobs(vesting);
       setPick((p) => (vesting.some((v) => v.name === p) ? p : vesting[0]?.name ?? ""));
       setError(null);
@@ -71,7 +85,7 @@ function Cheats() {
   const job = jobs?.find((j) => j.name === pick) ?? null;
 
   const tryIt = async (id: Cheat) => {
-    if (!job) return;
+    if (!job || !wallet) return;
     setBusy(id);
     setResults((r) => ({ ...r, [id]: undefined }));
     try {
@@ -105,7 +119,7 @@ function Cheats() {
         <select id="cheat-job" value={pick} onChange={(e) => { setPick(e.target.value); setResults({}); }}>
           {jobs.map((j) => (
             <option key={j.name} value={j.name}>
-              {short(j.name, 6, 4)} · {j.ownerKey === wallet.keyHash ? "yours" : "someone else's"} · due{" "}
+              {short(j.name, 6, 4)} · {j.name === DEMO_JOB ? "the live demo job" : app.wallet && j.ownerKey === app.wallet.keyHash ? "yours" : "someone else's"} · due{" "}
               {app.now >= j.due ? "now" : countdown(j.due, app.now)}
             </option>
           ))}
