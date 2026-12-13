@@ -20,8 +20,11 @@ Off turn operator front runs	turns_others_wait_for_grace	the on turn signature i
 Slash an operator who was on time	slash_inside_grace_is_refused,slash_wrong_operator	now at or after due plus grace, and the operator on turn
 Slash without the late run	slash_needs_the_job_run	the job is run in the same transaction
 Slash keeps the owner's share	slash_owner_share_is_paid	the tagged owner payment
-Slash takes more than the penalty	slash_takes_no_more_than_the_penalty	the continuation keeps the rest
+Slash takes more than the penalty	slash_takes_no_more_than_the_penalty,slash_keeps_a_small_bond_remainder	the continuation keeps the rest; a closed out remainder goes back to the operator
 Slash twice for one late turn	slash_twice_for_one_turn	one slash per job_ref
 Operator leaves just before a slash	exit_too_soon,withdraw_before_delay	exit_delay
-Someone else moves an operator's bond	exit_needs_the_operator	the operator's signature
+Someone else moves an operator's bond	exit_needs_the_operator,accept_needs_the_operator	the operator's signature
 Close the roster through auto_apply	burning_a_settings_nft_is_refused	auto_apply refuses foreign burns
+Frame an operator with a self made, backdated job	slash_for_a_job_the_operator_never_accepted	a bond is slashed only for a job its operator accepted
+Exit two bonds into one output to skip the delay	exit_two_bonds_into_one_output	no output serves two bonds
+Shrink a bond while changing its accepted jobs	accept_keeps_the_bond	the continuation keeps the whole bond

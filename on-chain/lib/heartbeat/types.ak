@@ -89,6 +89,10 @@ pub type BondDatum {
   operator: VerificationKeyHash,
   /// Set by `Exit`: the time from which the operator may withdraw.
   exit_at: Option<Int>,
+  /// Names of the turns jobs this operator has accepted. A bond can be
+  /// slashed only for a job named here, so nobody can make an operator liable
+  /// for a job it never agreed to run.
+  accepted: List<AssetName>,
 }
 
 pub type BondRedeemer {
@@ -98,4 +102,7 @@ pub type BondRedeemer {
   /// Start leaving. `out` is the index of the bond's continuation.
   Exit { out: Int }
   Withdraw
+  /// The operator changes the list of jobs it has accepted. `out` is the
+  /// index of the bond's continuation.
+  Accept { out: Int }
 }

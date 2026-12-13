@@ -4,12 +4,14 @@ use aiken/interval
 use cardano/address.{from_script}
 use cardano/assets
 use cardano/transaction.{InlineDatum, Input, Output, Transaction}
-use heartbeat/bond_rules.{Params, validate}
+use heartbeat/bond_rules.{Params, operator_address, validate}
 use heartbeat/tests/kit.{
-  job_datum, job_hash, job_input, op_a, op_b, pay, ref, refund, roster_input,
-  roster_name, roster_policy, spend, turns, tx_at, tx_b,
+  job_datum, job_hash, job_input, job_name, op_a, op_b, pay, ref, refund,
+  roster_input, roster_name, roster_policy, spend, turns, tx_at, tx_b,
 }
-use heartbeat/types.{BondDatum, Exit, JobDatum, Run, Slash, TopUp, Withdraw}
+use heartbeat/types.{
+  Accept, BondDatum, Exit, JobDatum, Run, Slash, TopUp, Withdraw,
+}
 
 const bond_hash = #"90909090909090909090909090909090909090909090909090909090"
 
@@ -32,7 +34,9 @@ fn bond_input(ix: Int, operator: ByteArray, lovelace: Int) -> Input {
     output: Output {
       address: from_script(bond_hash),
       value: assets.from_lovelace(lovelace),
-      datum: InlineDatum(BondDatum { operator, exit_at: None }),
+      datum: InlineDatum(
+        BondDatum { operator, exit_at: None, accepted: [job_name()] },
+      ),
       reference_script: None,
     },
   }
@@ -42,7 +46,9 @@ fn bond_output(operator: ByteArray, lovelace: Int) -> Output {
   Output {
     address: from_script(bond_hash),
     value: assets.from_lovelace(lovelace),
-    datum: InlineDatum(BondDatum { operator, exit_at: None }),
+    datum: InlineDatum(
+      BondDatum { operator, exit_at: None, accepted: [job_name()] },
+    ),
     reference_script: None,
   }
 }
@@ -73,7 +79,7 @@ fn slash_tx(
 fn slash_ok(tx: Transaction, operator: ByteArray) -> Bool {
   validate(
     params(),
-    BondDatum { operator, exit_at: None },
+    BondDatum { operator, exit_at: None, accepted: [job_name()] },
     Slash { job_ref: ref(tx_b, 1), out: 0 },
     ref(bond_ref_tx, 0),
     tx,
@@ -195,8 +201,25 @@ test slash_twice_for_one_turn() fail {
   slash_ok(tx, op_a)
 }
 
-/// A bond under `bond_min` after the slash is closed out whole.
+/// A bond under `bond_min` after the slash is closed out, and what is left
+/// goes back to its operator.
 test slash_exhausts_a_small_bond() {
+  slash_ok(
+    slash_tx(
+      10_600,
+      [bond_input(0, op_a, 4_000_000)],
+      [
+        pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
+        pay(operator_address(op_a), 1_000_000, ref(bond_ref_tx, 0)),
+      ],
+      Run(Some(0)),
+    ),
+    op_a,
+  )
+}
+
+/// The slasher cannot keep the remainder of a closed out bond.
+test slash_keeps_a_small_bond_remainder() fail {
   slash_ok(
     slash_tx(
       10_600,
@@ -208,6 +231,35 @@ test slash_exhausts_a_small_bond() {
   )
 }
 
+/// Framing: anyone can write a turns job, backdate it onto an operator's turn
+/// and point it at a target only they can move. The bond is safe because the
+/// operator never accepted that job.
+test slash_for_a_job_the_operator_never_accepted() fail {
+  let datum = BondDatum { operator: op_a, exit_at: None, accepted: [#"00"] }
+  let bond = Input {
+    ..bond_input(0, op_a, 10_000_000),
+    output: Output {
+      ..bond_input(0, op_a, 10_000_000).output,
+      datum: InlineDatum(datum),
+    },
+  }
+  validate(
+    params(),
+    datum,
+    Slash { job_ref: ref(tx_b, 1), out: 0 },
+    ref(bond_ref_tx, 0),
+    slash_tx(
+      10_600,
+      [bond],
+      [
+        Output { ..bond_output(op_a, 7_000_000), datum: InlineDatum(datum) },
+        pay(refund(), 1_500_000, ref(bond_ref_tx, 0)),
+      ],
+      Run(Some(0)),
+    ),
+  )
+}
+
 fn exit_tx(signer: ByteArray, exit_at: Int) -> Transaction {
   let tx = tx_at(
     1_000,
@@ -215,7 +267,9 @@ fn exit_tx(signer: ByteArray, exit_at: Int) -> Transaction {
     [
       Output {
         ..bond_output(op_a, 10_000_000),
-        datum: InlineDatum(BondDatum { operator: op_a, exit_at: Some(exit_at) }),
+        datum: InlineDatum(
+          BondDatum { operator: op_a, exit_at: Some(exit_at), accepted: [] },
+        ),
       },
     ],
     [],
@@ -226,7 +280,7 @@ fn exit_tx(signer: ByteArray, exit_at: Int) -> Transaction {
 fn exit_ok(tx: Transaction) -> Bool {
   validate(
     params(),
-    BondDatum { operator: op_a, exit_at: None },
+    BondDatum { operator: op_a, exit_at: None, accepted: [] },
     Exit { out: 0 },
     ref(bond_ref_tx, 0),
     tx,
@@ -250,7 +304,7 @@ fn withdraw_ok(now: Int) -> Bool {
   let tx = tx_at(now, [bond_input(0, op_a, 10_000_000)], [], [])
   validate(
     params(),
-    BondDatum { operator: op_a, exit_at: Some(5_000) },
+    BondDatum { operator: op_a, exit_at: Some(5_000), accepted: [] },
     Withdraw,
     ref(bond_ref_tx, 0),
     Transaction {
@@ -267,4 +321,68 @@ test withdraw_after_delay() {
 
 test withdraw_before_delay() fail {
   withdraw_ok(4_999)
+}
+
+/// Two bonds cannot exit into one output, which would let all but one leave
+/// without the exit delay.
+test exit_two_bonds_into_one_output() fail {
+  let next = Output {
+    ..bond_output(op_a, 10_000_000),
+    datum: InlineDatum(
+      BondDatum {
+        operator: op_a,
+        exit_at: Some(61_000 + 86_400_000),
+        accepted: [],
+      },
+    ),
+  }
+  let tx = tx_at(
+    1_000,
+    [bond_input(0, op_a, 10_000_000), bond_input(1, op_a, 10_000_000)],
+    [next],
+    [
+      spend(ref(bond_ref_tx, 0), Exit { out: 0 }),
+      spend(ref(bond_ref_tx, 1), Exit { out: 0 }),
+    ],
+  )
+  exit_ok(Transaction { ..tx, extra_signatories: [op_a] })
+}
+
+fn accept_ok(signer: ByteArray, keep: Int) -> Bool {
+  let tx = tx_at(
+    1_000,
+    [bond_input(0, op_a, 10_000_000)],
+    [
+      Output {
+        ..bond_output(op_a, keep),
+        datum: InlineDatum(
+          BondDatum {
+            operator: op_a,
+            exit_at: None,
+            accepted: [job_name(), #"01"],
+          },
+        ),
+      },
+    ],
+    [spend(ref(bond_ref_tx, 0), Accept { out: 0 })],
+  )
+  validate(
+    params(),
+    BondDatum { operator: op_a, exit_at: None, accepted: [job_name()] },
+    Accept { out: 0 },
+    ref(bond_ref_tx, 0),
+    Transaction { ..tx, extra_signatories: [signer] },
+  )
+}
+
+test accept_a_job() {
+  accept_ok(op_a, 10_000_000)
+}
+
+test accept_needs_the_operator() fail {
+  accept_ok(op_b, 10_000_000)
+}
+
+test accept_keeps_the_bond() fail {
+  accept_ok(op_a, 9_999_999)
 }
