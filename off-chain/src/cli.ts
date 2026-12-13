@@ -5,7 +5,8 @@
 //   status           the operator's addresses, balance and every job's state
 //   deploy           launch a roster and write deployments/<network>.json
 //   bond lock <ADA>  lock a bond under the deployment's roster
-//   bond show        this operator's bond
+//   bond show        this operator's bond and the jobs it accepted
+//   bond accept <id> accept turns jobs: only these can ever cost the bond
 //   bond exit        start leaving: the bond can be withdrawn after the delay
 //   bond withdraw    take the bond back once its exit time has come
 //   showcase         the acceptance runs A3, A5 to A8 end to end (src/showcase.ts)
@@ -31,7 +32,7 @@ import {
   settingsScriptAddress,
 } from "@contracts-library/meshjs";
 
-import { bondAddress, exitParts, lockBondParts, readBonds, withdrawBondParts } from "./bond.js";
+import { acceptParts, bondAddress, exitParts, lockBondParts, readBonds, withdrawBondParts } from "./bond.js";
 import { Bot, type Run, storeAddress, verifyTemplates } from "./bot.js";
 import { rosterToData, type Roster } from "./data.js";
 import { bondConfigOf, type Deployment, describeDeployment, heartbeatOf, rosterOf } from "./deployment.js";
@@ -297,6 +298,14 @@ async function cmdBond(ctx: Ctx, args: string[]) {
       if (!b) return say("No bond for this key.");
       say(`Bond ${b.utxo.input.txHash}#${b.utxo.input.outputIndex}: ${ada(total([b.utxo]))}`);
       if (b.datum.exitAt !== null) say(`Leaving: withdraw from ${new Date(Number(b.datum.exitAt)).toISOString()}`);
+      say(b.datum.accepted.length ? `Accepted jobs: ${b.datum.accepted.join(", ")}` : "Accepted jobs: none yet");
+      return;
+    }
+    case "accept": {
+      const b = (await mine()) ?? fail("No bond for this key.");
+      const jobs = args.slice(1).filter((j) => /^[0-9a-f]{64}$/.test(j));
+      if (jobs.length === 0) fail("Name the jobs to accept, by their 64 character job id.");
+      say(`Accepted ${jobs.length} job(s) in ${await ctx.submit(acceptParts(hb, c, { bond: b.utxo, jobs }))}`);
       return;
     }
     case "exit": {
@@ -316,7 +325,7 @@ async function cmdBond(ctx: Ctx, args: string[]) {
       return;
     }
     default:
-      fail(`Unknown bond command "${args[0]}". Use lock, show, exit or withdraw.`);
+      fail(`Unknown bond command "${args[0]}". Use lock, show, accept, exit or withdraw.`);
   }
 }
 
@@ -330,7 +339,8 @@ const HELP = `Usage: just bot [command]
                    [--penalty ADA] [--owner-share %] [--apply-delay ms]
                    [--exit-delay ms] [--bond-min ADA] [--force]
   bond lock [ADA]  lock a bond under the deployment's roster
-  bond show        this operator's bond
+  bond show        this operator's bond and the jobs it accepted
+  bond accept <id> accept turns jobs: only these can ever cost the bond
   bond exit        start leaving
   bond withdraw    take the bond back after the exit delay
   showcase         the acceptance runs end to end: pay me, a grouped run,
